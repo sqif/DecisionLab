@@ -3,6 +3,7 @@
 import math
 
 from decisionlab.engine import Strategy, break_even_loss, play_out
+from decisionlab.simulate import SAME_MONEY
 
 # The names simulate.py uses for the assumptions, in words.
 ASSUMPTION_NAMES = {
@@ -51,4 +52,59 @@ def break_even_sentence(business, strategy, outside, answers):
     now = play_out(business, Strategy("Change nothing"), outside, answers)
     if now.demand * (1 - loss) > now.capacity:
         text += " That is more than you can serve."
+    return text
+
+
+SAME = "Same as changing nothing"
+
+
+def comparison_sentence(outcome):
+    """PLAN.md section 8: how a strategy did against "Change nothing".
+
+    None for "Change nothing" itself, and for a change that never earned less
+    but is not identical either: the plan has no wording for ties.
+    """
+    share = outcome.chance_of_beating_nothing
+    if share is None:
+        return None
+    if outcome.same_as_nothing:
+        return f"{outcome.strategy}: {SAME}."
+    if not outcome.ever_earns_less and share < 0.8:
+        return None
+
+    name, how_often = outcome.strategy, in_100(share)
+    if share >= 0.8:
+        return f"{name} earned more than changing nothing in most runs ({how_often})."
+    if share >= 0.6:
+        return (
+            f"{name} earned more than changing nothing more often than not "
+            f"({how_often})."
+        )
+    if share == 0:
+        how_often = "none of the runs"
+    else:
+        how_often += " runs"
+    if share >= 0.4:
+        return (
+            f"{name} against changing nothing: too close to call. It earned more "
+            f"in {how_often}."
+        )
+    return f"{name} usually earned less than changing nothing. It earned more in {how_often}."
+
+
+def risk_sentence(outcome):
+    """A chance of losing money above 20 in 100 is always shown (section 8)."""
+    if outcome.chance_of_loss <= 0.2:
+        return None
+    return f"Risk: {outcome.strategy} lost money in {in_100(outcome.chance_of_loss)} runs."
+
+
+def matters_most_sentence(name, rows):
+    """Section 5.11 in words. rows are ranked, largest movement first."""
+    moving = [ASSUMPTION_NAMES[r.assumption] for r in rows if r.movement > SAME_MONEY]
+    if not moving:
+        return None
+    text = f"{name}: \u201c{moving[0]}\u201d matters most."
+    if len(moving) > 1:
+        text += f" After that, \u201c{moving[1]}\u201d."
     return text

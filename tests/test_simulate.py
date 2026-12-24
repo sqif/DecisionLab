@@ -302,3 +302,32 @@ def test_an_assumption_without_a_range_moves_nothing():
     rows = what_matters_most(CAFE, CERTAIN_OUTSIDE, ANSWERS, RAISE_10)
     assert rows[-1].assumption == "supplier_cost_change"
     assert rows[-1].movement == 0
+
+
+# ------------------------------------------------- step 6: same as changing nothing
+
+
+@pytest.mark.parametrize(
+    "strategy, same",
+    [
+        (Strategy("Blank"), True),
+        (Strategy("Today's staff typed in", staff=5), True),
+        (Strategy("Rise", price_change=10), False),
+        (Strategy("Hire", staff=6), False),
+        (Strategy("Switch supplier", own_cost_change=-5), False),
+        (Strategy("Advertise", marketing_change=500), False),
+    ],
+)
+def test_knows_which_strategies_change_nothing(strategy, same):
+    found = compare(CAFE, OUTSIDE, ANSWERS, [NOTHING, strategy])[1]
+    assert found.same_as_nothing is same
+
+
+def test_notices_a_change_that_never_earns_less():
+    # Free extra staff only add room to serve, so no month can be worse.
+    free = replace(CAFE, cost_per_staff=0)
+    hire, rise = compare(
+        free, OUTSIDE, ANSWERS, [NOTHING, Strategy("Hire", staff=6), RAISE_10]
+    )[1:]
+    assert hire.ever_earns_less is False
+    assert rise.ever_earns_less is True

@@ -34,6 +34,13 @@ One more was decided: **where the project folder lives.** It was planned inside 
 | "Your estimate" on strategy boxes | Keep it | 3.4 |
 | Where the premises question goes | Under the strategies | 3.1 |
 
+**Decided after step 5, built in step 6 (25 December 2026):**
+
+| Question | Your decision | Where |
+|---|---|---|
+| A price cut needing more customers than you can serve | Keep the break-even figure and add "That is more than you can serve" | 5.10 |
+| A strategy identical to changing nothing | Say "Same as changing nothing" | 8 |
+
 ---
 
 ## 2. How the app works, in one minute
@@ -319,7 +326,7 @@ Here "profit per unit sold" is net price minus cost per unit. With supplier cost
 
 > **extra customers needed = (old profit per unit sold ÷ new profit per unit sold) − 1**
 
-A 10% cut makes the net price AED 18: 12.30 ÷ 10.30 − 1 = 19.4%. The app rounds up and says "you need at least 20 more customers per 100". If that is more than the business can serve, it says so.
+A 10% cut makes the net price AED 18: 12.30 ÷ 10.30 − 1 = 19.4%. The app rounds up and says "you need at least 20 more customers per 100". If that is more than the business can serve, the figure stays and the app adds "That is more than you can serve."
 
 This simple version covers price changes only, and only when capacity is not the limit.
 
@@ -427,9 +434,12 @@ Customers, revenue and margin are shown the same way: bad, typical and good.
 - 60–80% → "earned more more often than not"
 - 40–60% → "too close to call"
 - below 40% → "usually earned less"
+- a strategy identical to changing nothing → "Same as changing nothing" instead of any of the above
 - chance of losing money above 20% → always shown as a risk, even if typical profit is higher
 
 The app never says "you should" or "you will earn".
+
+**Charts (step 6).** For profit, units sold, revenue and margin: one line per strategy from the bad to the good case, with a dot at the typical one, and the figures in a table underneath. For "what matters most": ranked bars for each strategy. Names are written above the bars so that they fit on a phone.
 
 ---
 
@@ -450,7 +460,8 @@ The app never says "you should" or "you will earn".
 | `decisionlab/checks.py` | Section 7 | 3, 4 |
 | `decisionlab/demo.py` | The fictional café | 4 |
 | `decisionlab/simulate.py` | Sections 5.9 and 5.11 | 5 |
-| `decisionlab/explain.py` | Plain-word rules (break-even and "in 100" wording so far) | 5, 6 |
+| `decisionlab/explain.py` | Plain-word rules (sentences on the Results tab) | 5, 6 |
+| `decisionlab/charts.py` | The charts | 6 |
 | `decisionlab/salesfile.py` | Reading and checking files | 7 |
 | `decisionlab/price_response.py` | Section 6 estimate | 8 |
 | `tests/` | The worked examples in this file, as automatic tests | 3 onwards |

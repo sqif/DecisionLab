@@ -77,11 +77,23 @@ def demo_values():
     return values
 
 
+def _unused(name, taken):
+    """Tables and charts tell strategies apart by name, so no two may match."""
+    candidate, count = name, 1
+    while candidate in taken:
+        count += 1
+        candidate = f"{name} ({count})"
+    return candidate
+
+
 def read_strategies(values):
     strategies = [Strategy("Change nothing")]
     for number in range(2, values["strategy_count"] + 1):
         typed = {field: values[f"s{number}_{field}"] for field in STRATEGY_FIELDS}
-        typed["name"] = typed["name"].strip() or f"Strategy {number}"
+        typed["name"] = _unused(
+            typed["name"].strip() or f"Strategy {number}",
+            {strategy.name for strategy in strategies},
+        )
         strategies.append(Strategy(**typed))
     return strategies
 

@@ -3,9 +3,18 @@
 import pandas as pd
 import streamlit as st
 
+from decisionlab.charts import movement_chart, range_chart
 from decisionlab.checks import check_inputs
 from decisionlab.engine import CUT, HOLD, MATCH, at, today
-from decisionlab.explain import ASSUMPTION_NAMES, break_even_sentence, in_100
+from decisionlab.explain import (
+    ASSUMPTION_NAMES,
+    SAME,
+    break_even_sentence,
+    comparison_sentence,
+    in_100,
+    matters_most_sentence,
+    risk_sentence,
+)
 from decisionlab.form import (
     MAX_STRATEGIES,
     POINTS,
@@ -210,16 +219,64 @@ def spread_table(outcomes, name, show):
     )
 
 
+def chart(description):
+    if description is not None:
+        st.altair_chart(description, width="stretch")
+
+
+def compare_section(outcomes, name, show):
+    """One measure for every strategy: the picture, then the figures."""
+    chart(range_chart(outcomes, name, percent=name == "margin"))
+    spread_table(outcomes, name, show)
+
+
+def beating(outcome):
+    if outcome.chance_of_beating_nothing is None:
+        return "–"
+    if outcome.same_as_nothing:
+        return SAME
+    return in_100(outcome.chance_of_beating_nothing)
+
+
 def results_tab(business, outside, answers, strategies):
-    """A plain view of the numbers. Charts and explanations come in step 6."""
     outcomes = remembered_compare(business, outside, answers, strategies)
+    moves = [
+        what_matters_most(business, outside, answers, strategy)
+        for strategy in strategies
+    ]
+
+    st.subheader("In plain words")
+    for outcome in outcomes:
+        risk = risk_sentence(outcome)
+        if risk:
+            st.warning(risk)
+    for outcome in outcomes:
+        sentence = comparison_sentence(outcome)
+        if sentence:
+            st.write(sentence)
+    for strategy, rows in zip(strategies, moves):
+        sentence = matters_most_sentence(strategy.name, rows)
+        if sentence:
+            st.write(sentence)
+    st.caption(
+        "Based on your estimates, not sales data. Change them in “Your "
+        "business” and “What could change”."
+    )
+    if any(strategy.price_change < 0 for strategy in strategies):
+        st.caption(
+            "Using your answer about a price rise for a price cut is an assumption."
+        )
 
     st.subheader("Monthly profit (AED)")
     st.write(
         f"Today, a normal month makes AED {money(today(business).profit)}. "
         f"Each strategy below was played out {RUNS:,} times with your ranges."
     )
-    spread_table(outcomes, "profit", money)
+    st.caption(
+        "In each chart the line runs from the bad case to the good case, and "
+        "the dot is the typical case."
+    )
+    compare_section(outcomes, "profit", money)
     st.caption(
         "Bad: 1 month in 10 is worse than this. Typical: half are better, half "
         "are worse. Good: 1 month in 10 is better than this. Profit is before "
@@ -230,12 +287,7 @@ def results_tab(business, outside, answers, strategies):
     st.table(
         pd.DataFrame(
             [
-                [
-                    in_100(outcome.chance_of_loss),
-                    "–"
-                    if outcome.chance_of_beating_nothing is None
-                    else in_100(outcome.chance_of_beating_nothing),
-                ]
+                [in_100(outcome.chance_of_loss), beating(outcome)]
                 for outcome in outcomes
             ],
             index=[outcome.strategy for outcome in outcomes],
@@ -254,22 +306,24 @@ def results_tab(business, outside, answers, strategies):
 
     st.subheader("What matters most")
     st.caption(
-        "Each row moves one answer from low to high and keeps the rest at likely. "
-        "It does not show two things going wrong together. The runs above do."
+        "Each bar shows how far monthly profit (AED) moves when one answer goes "
+        "from low to high and the rest stay at likely. It does not show two "
+        "things going wrong together. The 5,000 runs do."
     )
-    for strategy in strategies:
-        rows = what_matters_most(business, outside, answers, strategy)
-        st.markdown(f"**{strategy.name}**: monthly profit (AED)")
-        st.table(
-            pd.DataFrame(
-                [
-                    [money(r.profit_at_low), money(r.profit_at_high), money(r.movement)]
-                    for r in rows
-                ],
-                index=[ASSUMPTION_NAMES[r.assumption] for r in rows],
-                columns=["At low", "At high", "Movement"],
+    for strategy, rows in zip(strategies, moves):
+        st.markdown(f"**{strategy.name}**")
+        chart(movement_chart(rows))
+        with st.expander("See the figures"):
+            st.table(
+                pd.DataFrame(
+                    [
+                        [money(r.profit_at_low), money(r.profit_at_high), money(r.movement)]
+                        for r in rows
+                    ],
+                    index=[ASSUMPTION_NAMES[r.assumption] for r in rows],
+                    columns=["At low", "At high", "Movement"],
+                )
             )
-        )
 
     for title, name, show in (
         ("Units sold", "units_sold", money),
@@ -277,7 +331,7 @@ def results_tab(business, outside, answers, strategies):
         ("Margin (profit as a share of revenue)", "margin", percent),
     ):
         st.subheader(title)
-        spread_table(outcomes, name, show)
+        compare_section(outcomes, name, show)
 
     st.caption(
         f"{RUNS:,} runs make a chance accurate to about 1.4 points at worst, if "

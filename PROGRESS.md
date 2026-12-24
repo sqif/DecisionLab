@@ -2,7 +2,7 @@
 
 Read this first in every new chat. Then read only the parts of `PLAN.md` that the step needs.
 
-**Now:** step 2 is done except the live page, which waits for the owner's Streamlit sign-in (25 December 2026). Steps 3, 4 and 5 are done, with two small questions open (below). Step 6 is next.
+**Now:** step 2 is done except the live page, which waits for the owner's Streamlit sign-in (25 December 2026). Steps 3 to 6 are done, with three questions open from step 6 (below). Step 7 is next.
 
 ## Steps
 
@@ -12,9 +12,9 @@ Read this first in every new chat. Then read only the parts of `PLAN.md` that th
 | 2 | Project setup, GitHub, blank live page | Sonnet 5.6 | **Done, except the live page** |
 | 3 | Calculation engine and hand-worked tests | Opus 5.6 | **Done** |
 | 4 | Input screens and demo café | Sonnet 5.6 | **Done** |
-| 5 | 5,000-run simulation and "what matters most" | Opus 5.6 | **Done**, 2 questions open |
-| 6 | Charts and strategy comparison | Sonnet 5.6 | Next |
-| 7 | Sales file upload, checks, fake data | Sonnet 5.6 | Not started |
+| 5 | 5,000-run simulation and "what matters most" | Opus 5.6 | **Done** |
+| 6 | Charts and strategy comparison | Sonnet 5.6 | **Done**, 3 questions open |
+| 7 | Sales file upload, checks, fake data | Sonnet 5.6 | Next |
 | 8 | Price response from sales data | Opus 5.6 | Not started |
 | 9 | Review maths and claims, try to break it | Opus 5.6 | Not started |
 | 10 | Polish, deploy, README, learning guide, feedback form | Sonnet 5.6 | Not started |
@@ -140,11 +140,32 @@ Demo café results now: change nothing 1,766 / 5,595 / 10,012; raise prices 10% 
 - Differences under half a fils count as equal, because computers store decimals with tiny errors.
 - Each strategy lists only the assumptions that affect it.
 
+## Decided by the owner after step 5 (recorded in PLAN.md section 1)
+
+1. A price cut needing more customers than you can serve: keep the figure, with "That is more than you can serve." (Already built in step 5.)
+2. A strategy identical to changing nothing: say "Same as changing nothing." (Built and tested in step 6.)
+
+## Done in step 6
+
+- Results tab: plain-word sentences first, then for profit, units, revenue and margin a chart comparing up to 4 strategies with the figures under it, the chances, break-even, and ranked "what matters most" charts (figures under "See the figures").
+- `decisionlab/charts.py`: the charts. `decisionlab/explain.py`: the comparison, risk and "matters most" sentences.
+- A chance of losing money above 20 in 100 shows as a yellow "Risk" box.
+- A note appears when a price cut uses the answer about a price rise.
+- Checked: all 248 tests pass. Looked at in a browser at phone (375 wide) and laptop (1280 wide) size, dark theme. Not tried on a real phone or in the light theme.
+
+## Small choices made in step 6 (can be changed)
+
+- "Identical to changing nothing" means every one of the 5,000 months comes out the same. A blank strategy, or typing today's staff number, counts.
+- Exactly 60 in 100 reads "more often than not" and exactly 40 reads "too close to call".
+- "What matters most" is worded as in PLAN.md 5.11: the top one, then the second.
+- Two strategies with the same name get "(2)" added, so tables and charts can tell them apart.
+
 ## Questions for the owner (nothing decided, current behaviour in brackets)
 
-1. **A price cut that needs more customers than you can serve.** In the demo café, a 10% cut needs 20 more per 100, which is above capacity. Show the figure with a note, or hide it? (It shows the figure and adds "That is more than you can serve.")
-2. **A strategy that changes nothing.** If a strategy is left blank, it always equals "Change nothing", and the table says it earned more in "none of the runs". Should it say "Same as changing nothing" instead? (Not changed. Best settled in step 6: the plan's wording rules would call it "usually earned less", which is wrong for a tie.)
+1. **The fourth tab, "Assumptions and working"** (PLAN.md section 8) is not clearly part of any step. Build it now, or with the polish in step 10? (Not built. The Results tab says to change inputs on the first two tabs.)
+2. **"The biggest unknown you can research"** appears in the PLAN.md section 8 mock-up. Which unknowns count as ones you can research: only the customer questions, or supplier costs too? (Not shown.)
+3. **A change that is never worse but often only equal**, such as hiring staff who cost AED 0. The plan's wording would call it "usually earned less". What should it say? (No comparison sentence unless it earned more in 80+ of 100; the chances table still shows the figure.)
 
-## Next: step 6 (new chat, Sonnet 5.6)
+## Next: step 7 (new chat, Sonnet 5.6)
 
-Turn the plain Results tab into charts and a side-by-side comparison (PLAN.md section 8), and add the plain-word rules to `decisionlab/explain.py`. `compare(...)` gives bad, typical and good figures and the chances. `what_matters_most(...)` gives the ranking for one strategy. `play_out_runs(...)` gives every single run if a chart needs them. Still to show: that using the price answer for a price cut is an assumption (PLAN.md 5.3). Ask the owner the open questions first.
+Sales file upload, data checks and fake test data (PLAN.md section 6). "From your data" labels arrive with it, and the Results note "not sales data" must then change.

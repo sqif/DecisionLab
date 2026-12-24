@@ -123,6 +123,8 @@ class Outcome:
     margin: Spread | None  # None if no run had any revenue
     chance_of_loss: float
     chance_of_beating_nothing: float | None  # None for "Change nothing" itself
+    same_as_nothing: bool = False  # every month is exactly "Change nothing"
+    ever_earns_less: bool = True  # did any run earn less than "Change nothing"?
 
 
 def spread(values):
@@ -160,6 +162,8 @@ def compare(business, outside, answers, strategies):
                 chance_of_beating_nothing=(
                     None if index == 0 else share_better(profits, nothing_profits)
                 ),
+                same_as_nothing=index > 0 and months == runs[0],
+                ever_earns_less=share_better(nothing_profits, profits) > 0,
             )
         )
     return outcomes

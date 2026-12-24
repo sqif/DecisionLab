@@ -3,7 +3,7 @@
 from dataclasses import replace
 
 from decisionlab import demo
-from decisionlab.form import demo_values, read_form
+from decisionlab.form import demo_values, read_form, read_strategies
 from tests.demo_cafe import ANSWERS, CAFE, OUTSIDE, STRATEGIES
 
 
@@ -29,3 +29,10 @@ def test_an_unnamed_strategy_gets_a_number():
     values = demo_values()
     values["s2_name"] = "  "
     assert read_form(values)[3][1].name == "Strategy 2"
+
+
+def test_two_strategies_with_the_same_name_are_told_apart():
+    values = demo_values()
+    values["s2_name"] = values["s3_name"] = "Change nothing"
+    names = [strategy.name for strategy in read_strategies(values)]
+    assert names[:3] == ["Change nothing", "Change nothing (2)", "Change nothing (3)"]

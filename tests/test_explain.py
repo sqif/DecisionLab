@@ -5,8 +5,15 @@ from dataclasses import replace
 import pytest
 
 from decisionlab.engine import Strategy, at
-from decisionlab.explain import ASSUMPTION_NAMES, break_even_sentence, in_100
-from decisionlab.simulate import ASSUMPTIONS
+from decisionlab.explain import (
+    ASSUMPTION_NAMES,
+    break_even_sentence,
+    comparison_sentence,
+    in_100,
+    matters_most_sentence,
+    risk_sentence,
+)
+from decisionlab.simulate import ASSUMPTIONS, Movement, Outcome, Spread
 from tests.demo_cafe import ANSWERS, CAFE, MORE_MARKETING, OUTSIDE, RAISE_10
 
 CUT_10 = Strategy("Cut prices 10%", price_change=-10)
@@ -63,3 +70,77 @@ def test_shares_in_plain_words(share, words):
 
 def test_every_assumption_has_a_name_in_words():
     assert set(ASSUMPTION_NAMES) == set(ASSUMPTIONS)
+
+
+# ------------------------------------------------- step 6: comparing strategies
+
+
+def outcome(beats=0.5, loss=0.0, same=False, ever_less=True):
+    flat = Spread(1, 2, 3)
+    return Outcome(
+        strategy="Plan B",
+        profit=flat,
+        units_sold=flat,
+        revenue=flat,
+        margin=flat,
+        chance_of_loss=loss,
+        chance_of_beating_nothing=beats,
+        same_as_nothing=same,
+        ever_earns_less=ever_less,
+    )
+
+
+@pytest.mark.parametrize(
+    "beats, words",
+    [
+        (0.82, "Plan B earned more than changing nothing in most runs (about 82 in 100)."),
+        (0.80, "Plan B earned more than changing nothing in most runs (about 80 in 100)."),
+        (0.70, "Plan B earned more than changing nothing more often than not (about 70 in 100)."),
+        (0.60, "Plan B earned more than changing nothing more often than not (about 60 in 100)."),
+        (0.50, "Plan B against changing nothing: too close to call. It earned more in about 50 in 100 runs."),
+        (0.40, "Plan B against changing nothing: too close to call. It earned more in about 40 in 100 runs."),
+        (0.20, "Plan B usually earned less than changing nothing. It earned more in about 20 in 100 runs."),
+        (0.0, "Plan B usually earned less than changing nothing. It earned more in none of the runs."),
+    ],
+)
+def test_the_comparison_follows_the_plan_rules(beats, words):
+    assert comparison_sentence(outcome(beats)) == words
+
+
+def test_a_strategy_that_changes_nothing_says_so():
+    assert comparison_sentence(outcome(0.0, same=True, ever_less=False)) == (
+        "Plan B: Same as changing nothing."
+    )
+
+
+def test_no_verdict_for_a_real_change_that_never_earns_less():
+    # The plan has no wording for ties, so nothing is claimed (open question).
+    assert comparison_sentence(outcome(0.0, ever_less=False)) is None
+
+
+def test_change_nothing_has_no_comparison():
+    assert comparison_sentence(outcome(beats=None)) is None
+
+
+def test_a_risk_is_shown_only_above_20_in_100():
+    assert risk_sentence(outcome(loss=0.20)) is None
+    assert risk_sentence(outcome(loss=0.31)) == (
+        "Risk: Plan B lost money in about 31 in 100 runs."
+    )
+
+
+def test_what_matters_most_in_words():
+    rows = [Movement("demand", 0, 500), Movement("lost_if_price_up_10", 0, 300),
+            Movement("supplier_cost_change", 0, 100)]
+    assert matters_most_sentence("Plan B", rows) == (
+        "Plan B: \u201cHow busy the month is\u201d matters most. After that, "
+        "\u201cHow strongly customers react to your price\u201d."
+    )
+
+
+def test_an_assumption_that_moves_nothing_is_not_named():
+    one = [Movement("demand", 0, 500), Movement("supplier_cost_change", 7, 7)]
+    assert matters_most_sentence("Plan B", one) == (
+        "Plan B: \u201cHow busy the month is\u201d matters most."
+    )
+    assert matters_most_sentence("Plan B", [Movement("demand", 7, 7)]) is None

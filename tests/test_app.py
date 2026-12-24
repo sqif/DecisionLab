@@ -207,3 +207,48 @@ def test_results_change_when_an_input_changes():
     # AED 1,000 more in fixed costs takes AED 1,000 off every month's profit.
     change = int(before.replace(",", "")) - int(after.replace(",", ""))
     assert change in (999, 1000, 1001)  # each figure is rounded
+
+
+def words_on(tab):
+    boxes = [*tab.markdown, *tab.caption, *tab.warning]
+    return " ".join(box.value for box in boxes)
+
+
+def test_results_explain_each_strategy_in_plain_words():
+    words = words_on(results_tab(open_app()))
+    assert "Raise prices 10% earned more than changing nothing in most runs" in words
+    assert "matters most" in words
+    assert "Based on your estimates, not sales data." in words
+    assert "you should" not in words.lower()
+    assert "you will earn" not in words.lower()
+
+
+def test_a_blank_strategy_says_same_as_changing_nothing():
+    app = open_app()
+    set_number(app, "s2_price_change", 0.0)
+    tab = results_tab(app)
+    assert "Raise prices 10%: Same as changing nothing." in words_on(tab)
+    assert tab.table[1].value.iloc[1, 1] == "Same as changing nothing"
+
+
+def test_a_big_chance_of_losing_money_is_shown_as_a_risk():
+    app = open_app()
+    set_number(app, "fixed_costs", 28000.0)
+    assert any(
+        box.value.startswith("Risk: Change nothing lost money")
+        for box in results_tab(app).warning
+    )
+
+
+def test_a_price_cut_is_flagged_as_an_assumption():
+    app = open_app()
+    note = "Using your answer about a price rise for a price cut is an assumption."
+    assert note not in words_on(results_tab(app))
+    set_number(app, "s2_price_change", -10.0)
+    assert note in words_on(results_tab(app))
+
+
+def test_results_have_charts():
+    charts = results_tab(open_app()).get("vega_lite_chart")
+    # Profit, units, revenue, margin, and "what matters most" for 4 strategies.
+    assert len(charts) == 8
