@@ -1,0 +1,234 @@
+"""PLAN.md section 7: rejected inputs and warnings."""
+
+from dataclasses import replace
+
+import pytest
+
+from decisionlab.checks import check_inputs
+from decisionlab.engine import CUT, MATCH, Answers, Outside, Range, Strategy
+from tests.demo_cafe import ANSWERS, CAFE, NOTHING, OUTSIDE, RAISE_10, STRATEGIES
+
+
+def check(business=CAFE, outside=OUTSIDE, answers=ANSWERS, strategies=STRATEGIES):
+    return check_inputs(business, outside, answers, strategies)
+
+
+def assert_rejected(text, **inputs):
+    errors, warnings = check(**inputs)
+    assert len(errors) == 1, errors
+    assert text in errors[0]
+    assert warnings == []
+
+
+def assert_warned(text, **inputs):
+    errors, warnings = check(**inputs)
+    assert errors == []
+    assert len(warnings) == 1, warnings
+    assert text in warnings[0]
+
+
+def test_demo_cafe_has_no_errors_or_warnings():
+    assert check() == ([], [])
+
+
+# ------------------------------------------------- rejected: the business
+
+
+NUMBERS = [
+    "price",
+    "units_sold",
+    "quiet_units",
+    "busy_units",
+    "cost_per_unit",
+    "fixed_costs",
+    "staff",
+    "cost_per_staff",
+    "marketing",
+    "capacity",
+]
+
+
+@pytest.mark.parametrize("field", NUMBERS)
+@pytest.mark.parametrize(
+    "value, text",
+    [
+        (None, "is missing"),
+        ("lots", "must be a number"),
+        (float("nan"), "must be a number"),
+        (float("inf"), "must be a number"),
+        (True, "must be a number"),
+    ],
+)
+def test_missing_and_non_number_values(field, value, text):
+    errors, _ = check(business=replace(CAFE, **{field: value}))
+    assert len(errors) == 1, errors
+    assert text in errors[0]
+
+
+@pytest.mark.parametrize("field", NUMBERS)
+def test_negative_values(field):
+    errors, _ = check(business=replace(CAFE, **{field: -1}))
+    assert errors
+
+
+@pytest.mark.parametrize("price", [0, -5])
+def test_price_must_be_above_zero(price):
+    # The message must not suggest 0, because 0 is rejected too.
+    assert_rejected(
+        "Price per unit must be above 0", business=replace(CAFE, price=price)
+    )
+
+
+def test_vat_question_must_be_answered():
+    assert_rejected("VAT", business=replace(CAFE, price_includes_vat=None))
+
+
+def test_sales_above_capacity():
+    assert_rejected(
+        "You sell more than your maximum. Please check one of them.",
+        business=replace(CAFE, units_sold=4600),
+    )
+
+
+def test_quiet_month_busier_than_normal():
+    assert_rejected("quiet month", business=replace(CAFE, quiet_units=4100))
+
+
+def test_busy_month_quieter_than_normal():
+    assert_rejected("busy month", business=replace(CAFE, busy_units=3900))
+
+
+def test_fewer_than_one_staff_member():
+    assert_rejected("1 or more", business=replace(CAFE, staff=0))
+    assert_rejected("1 or more", strategies=[NOTHING, Strategy("s", staff=0)])
+
+
+def test_busy_month_must_cover_people_turned_away():
+    # 4,500 sold + 500 turned away = 5,000 wanted, more than a 4,700 busy month.
+    full = replace(CAFE, units_sold=4500, turned_away=500)
+    assert_rejected("turn away", business=full)
+    assert check(business=replace(full, busy_units=5000))[0] == []
+
+
+# ------------------------------------------------- rejected: ranges
+
+
+@pytest.mark.parametrize("bad", [Range(9, 8, 20), Range(4, 21, 20), Range(20, 8, 4)])
+def test_low_likely_high_out_of_order(bad):
+    assert_rejected("out of order", answers=replace(ANSWERS, lost_if_price_up_10=bad))
+    assert_rejected("out of order", outside=replace(OUTSIDE, supplier_cost_change=bad))
+
+
+@pytest.mark.parametrize(
+    "field, outside, strategy",
+    [
+        ("lost_if_price_up_10", OUTSIDE, RAISE_10),
+        ("lost_if_competitors_cut_10", replace(OUTSIDE, competitors=MATCH), NOTHING),
+        ("lost_if_marketing_stopped", OUTSIDE, Strategy("s", marketing_change=-500)),
+    ],
+)
+def test_lose_answers_must_be_below_100(field, outside, strategy):
+    def with_high(high):
+        return replace(ANSWERS, **{field: Range(4, 8, high)})
+
+    inputs = dict(outside=outside, strategies=[strategy])
+    assert_rejected("below 100", answers=with_high(100), **inputs)
+    assert check(answers=with_high(99), **inputs)[0] == []
+
+
+def test_a_question_in_use_must_be_answered():
+    answers = replace(ANSWERS, lost_if_price_up_10=None)
+    assert_rejected("low, a likely and a high", answers=answers)
+
+
+def test_questions_not_in_use_can_be_left_blank():
+    assert check(answers=Answers(), strategies=[NOTHING]) == ([], [])
+
+
+# ------------------------------------------------- rejected: strategies
+
+
+@pytest.mark.parametrize("change, allowed", [(-51, 0), (-50, 1), (100, 1), (101, 0)])
+def test_price_change_limits(change, allowed):
+    errors, _ = check(strategies=[NOTHING, Strategy("s", price_change=change)])
+    assert (errors == []) == bool(allowed)
+
+
+def test_cutting_more_marketing_than_is_spent():
+    assert_rejected(
+        "cannot cut more marketing",
+        strategies=[NOTHING, Strategy("s", marketing_change=-2001)],
+    )
+    assert check(strategies=[Strategy("s", marketing_change=-2000)]) == ([], [])
+
+
+def test_premises_limit_is_needed_only_when_a_strategy_adds_staff():
+    unknown = replace(CAFE, premises_capacity=None)
+    assert check(business=unknown) == ([], [])
+    more_staff = [NOTHING, Strategy("s", staff=6)]
+    assert_rejected("premises", business=unknown, strategies=more_staff)
+
+
+def test_premises_limit_below_todays_capacity():
+    assert_rejected(
+        "premises",
+        business=replace(CAFE, premises_capacity=4400),
+        strategies=[NOTHING, Strategy("s", staff=6)],
+    )
+
+
+def test_competitor_cut_is_needed_only_if_they_cut():
+    assert_rejected("competitors cut", outside=replace(OUTSIDE, competitors=CUT))
+
+
+# ------------------------------------------------- allowed, with a warning
+
+
+@pytest.mark.parametrize("change", [21, -21])
+def test_warns_about_a_price_change_beyond_20(change):
+    # Demand: 21% cheaper brings 0.79 ^ -0.8748 = 1.23 times the customers, so
+    # room is made for them to keep this test about one warning.
+    roomy = replace(CAFE, capacity=9000)
+    big = Strategy("s", price_change=change)
+    assert_warned("much bigger than the 10%", business=roomy, strategies=[big])
+
+
+def test_no_warning_at_exactly_20():
+    assert check(strategies=[Strategy("s", price_change=20)]) == ([], [])
+
+
+def test_warns_about_marketing_above_3_times_the_question():
+    # 3 x 1,000 = 3,000 is still fine.
+    assert check(strategies=[Strategy("s", marketing_change=3000)]) == ([], [])
+    more = Strategy("s", marketing_change=3001)
+    assert_warned("3 times", strategies=[more])
+
+
+def test_warns_when_every_sale_loses_money():
+    # Net price 20. Cost today 19, and 19 x 1.10 = 20.90 with likely supplier costs.
+    errors, warnings = check(
+        business=replace(CAFE, cost_per_unit=19), strategies=[NOTHING]
+    )
+    assert errors == []
+    assert warnings == ["Change nothing: you lose money on every sale."]
+
+
+def test_warns_when_net_price_equals_cost():
+    # Price 20 without VAT, cost 20: "at or below" includes equal.
+    business = replace(CAFE, price=20, price_includes_vat=False, cost_per_unit=20)
+    _, warnings = check(business=business, strategies=[NOTHING])
+    assert warnings[0] == "Today: you lose money on every sale."
+
+
+def test_warns_when_low_likely_and_high_are_the_same():
+    answers = replace(ANSWERS, lost_if_price_up_10=Range(8, 8, 8))
+    assert_warned("hides your uncertainty", answers=answers)
+
+
+def test_warns_about_customers_turned_away():
+    full = replace(CAFE, units_sold=4500, busy_units=5500, turned_away=500)
+    assert_warned(
+        "about 500 customers would be turned away",
+        business=full,
+        strategies=[NOTHING],
+    )

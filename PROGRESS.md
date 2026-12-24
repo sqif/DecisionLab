@@ -2,7 +2,7 @@
 
 Read this first in every new chat. Then read only the parts of `PLAN.md` that the step needs.
 
-**Now:** step 2 is done except the live page, which waits for the owner's Streamlit sign-in (25 December 2026). Step 3 is next and does not depend on it.
+**Now:** step 2 is done except the live page, which waits for the owner's Streamlit sign-in (25 December 2026). Step 3 is done, with four small questions open (below). Step 4 is next.
 
 ## Steps
 
@@ -10,8 +10,8 @@ Read this first in every new chat. Then read only the parts of `PLAN.md` that th
 |---|---|---|---|
 | 1 | Plan the app, inputs and formulas | Opus 5.6 | **Done, approved** |
 | 2 | Project setup, GitHub, blank live page | Sonnet 5.6 | **Done, except the live page** |
-| 3 | Calculation engine and hand-worked tests | Opus 5.6 | Next |
-| 4 | Input screens and demo café | Sonnet 5.6 | Not started |
+| 3 | Calculation engine and hand-worked tests | Opus 5.6 | **Done**, 4 questions open |
+| 4 | Input screens and demo café | Sonnet 5.6 | Next |
 | 5 | 5,000-run simulation and "what matters most" | Opus 5.6 | Not started |
 | 6 | Charts and strategy comparison | Sonnet 5.6 | Not started |
 | 7 | Sales file upload, checks, fake data | Sonnet 5.6 | Not started |
@@ -49,7 +49,7 @@ Read this first in every new chat. Then read only the parts of `PLAN.md` that th
 
 - Project folder is now `C:\Users\User\Projects\DecisionLab`.
 - `app.py`: a blank page titled DECISIONLAB with one "under construction" line.
-- `decisionlab/` (calculation code, empty for now) and `tests/` (one test that the page shows its title).
+- `decisionlab/` (calculation code) and `tests/` (one test that the page shows its title).
 - `requirements.txt` (what the app needs) and `requirements-dev.txt` (adds the test tool).
 - Python environment in `.venv` with Streamlit 1.69.0 and pytest 9.2.0.
 - Private GitHub repository: https://github.com/sqif/DecisionLab (branch `main`).
@@ -81,6 +81,38 @@ cd C:\Users\User\Projects\DecisionLab
 
 Press Ctrl+C to stop it. To run the tests: `.venv\Scripts\python -m pytest`
 
-## Next: step 3 (new chat, Opus 5.6)
+## Done in step 3
 
-Build `decisionlab/engine.py` (PLAN.md sections 5.1 to 5.8 and 5.10) and `decisionlab/checks.py` (section 7), with the worked examples as tests in `tests/`.
+- `decisionlab/engine.py`: every formula in PLAN.md sections 5.1 to 5.8, and break-even (5.10) for price rises.
+- `decisionlab/checks.py`: the rejected inputs and warnings in section 7. The sales-file price warning waits for steps 7 and 8.
+- `tests/test_engine.py` and `tests/test_checks.py`: the plan's worked examples, with the arithmetic written in comments. The section 5.11 profit figures are checked too.
+- No wrong sums were found in the worked examples of sections 5.1 to 5.8, 5.10 and 5.11. The 5.9 trial-run table was not checked; that is step 5.
+- 20 deliberate mistakes were put into the code one at a time. The tests caught all 20.
+
+How the code is used: percentages are written as 10 for 10%. `check_inputs(...)` returns errors and warnings. `at(answers, "likely")` picks one value from each range. `play_out(...)` works out one month.
+
+## Questions for the owner (nothing decided yet)
+
+1. **Break-even for a price cut.** The formula in 5.10 gives a negative "share you can lose", which really means "share you must gain". Show it as "you need at least X more customers per 100", or show nothing? Until then the code gives no figure for price cuts.
+2. **Quiet, normal and busy months all the same.** Should this also give the "This hides your uncertainty" warning? Section 7 only says "low, likely and high". Until then there is no warning.
+3. **Part-time staff.** Is 2.5 staff allowed? The plan only says "1 or more", so the code accepts it.
+4. **Net price exactly equal to cost.** See the first plan problem below. What should the message say?
+
+## Problems found in the plan (not changed)
+
+- Section 7 shows "You lose money on every sale" when net price is **at** or below cost. At exactly equal, a sale earns nothing but does not lose money. The code follows the plan for now.
+- Section 5.9 divides by (high − low). If low, likely and high are the same, which section 7 allows, that divides by zero. Step 5 must handle it, most simply by always using that one value.
+
+## Limits added because the maths needs them (not in the plan)
+
+- A cost change below −100% is rejected, because the cost would be negative.
+- Competitors cutting by 100% or more is rejected, because their price would be zero or less.
+- The "competitors match" safety rule sets the sum to 0 for price cuts as well as rises.
+
+## Known test problem
+
+`tests/test_app.py` (step 2) sometimes fails with "timed out after 3(s)" when Streamlit starts slowly. Running the tests again passes. Allowing more time, `.run(timeout=30)`, should fix it. Not changed in step 3.
+
+## Next: step 4 (new chat, Sonnet 5.6)
+
+Build the input screens in `app.py` (PLAN.md sections 3, 7 and 8, tabs 1 and 2) and `decisionlab/demo.py`. The café's numbers are already in `tests/demo_cafe.py`. Use `check_inputs` for all messages. Ask the owner the questions above first.
