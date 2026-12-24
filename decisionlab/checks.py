@@ -17,9 +17,10 @@ from decisionlab.engine import (
     MATCH,
     Range,
     at,
-    net_price,
+    earned_per_unit,
     normal_demand,
     play_out,
+    today,
 )
 
 LOWEST_PRICE_CHANGE = -50
@@ -266,8 +267,25 @@ def _find_errors(business, outside, answers, strategies):
     return errors.messages
 
 
+def _earns_too_little(name, month):
+    """A warning if a sale does not even cover its own cost, else nothing."""
+    earned = earned_per_unit(month)
+    if earned < 0:
+        return [f"{name}: you lose money on every sale."]
+    if earned == 0:
+        return [f"{name}: you earn nothing on each sale."]
+    return []
+
+
 def _find_warnings(business, outside, answers, strategies):
     warnings = []
+
+    # Normal always lies between the two, so these being equal means all three are.
+    if business.quiet_units == business.busy_units:
+        warnings.append(
+            "Quiet, normal and busy months are all the same. "
+            "This hides your uncertainty."
+        )
 
     ranges = [("Change in supplier cost", outside.supplier_cost_change)]
     ranges += [
@@ -281,8 +299,7 @@ def _find_warnings(business, outside, answers, strategies):
                 "This hides your uncertainty."
             )
 
-    if net_price(business.price, business.price_includes_vat) <= business.cost_per_unit:
-        warnings.append("Today: you lose money on every sale.")
+    warnings += _earns_too_little("Today", today(business))
 
     likely_outside = at(outside, "likely")
     likely_answers = at(answers, "likely")
@@ -303,8 +320,7 @@ def _find_warnings(business, outside, answers, strategies):
                 "marketing amount you were asked about, so the result is less certain."
             )
         month = play_out(business, strategy, likely_outside, likely_answers)
-        if month.net_price <= month.cost_per_unit:
-            warnings.append(f"{name}: you lose money on every sale.")
+        warnings += _earns_too_little(name, month)
         if round(month.turned_away) >= 1:
             warnings.append(
                 f"{name}: about {month.turned_away:,.0f} customers would be turned away."

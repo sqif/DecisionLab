@@ -2,7 +2,7 @@
 
 Read this first in every new chat. Then read only the parts of `PLAN.md` that the step needs.
 
-**Now:** step 2 is done except the live page, which waits for the owner's Streamlit sign-in (25 December 2026). Steps 3 and 4 are done, with some small questions open (below). Step 5 is next.
+**Now:** step 2 is done except the live page, which waits for the owner's Streamlit sign-in (25 December 2026). Steps 3, 4 and 5 are done, with two small questions open (below). Step 6 is next.
 
 ## Steps
 
@@ -10,10 +10,10 @@ Read this first in every new chat. Then read only the parts of `PLAN.md` that th
 |---|---|---|---|
 | 1 | Plan the app, inputs and formulas | Opus 5.6 | **Done, approved** |
 | 2 | Project setup, GitHub, blank live page | Sonnet 5.6 | **Done, except the live page** |
-| 3 | Calculation engine and hand-worked tests | Opus 5.6 | **Done**, 4 questions open |
-| 4 | Input screens and demo café | Sonnet 5.6 | **Done**, 4 questions open |
-| 5 | 5,000-run simulation and "what matters most" | Opus 5.6 | Next |
-| 6 | Charts and strategy comparison | Sonnet 5.6 | Not started |
+| 3 | Calculation engine and hand-worked tests | Opus 5.6 | **Done** |
+| 4 | Input screens and demo café | Sonnet 5.6 | **Done** |
+| 5 | 5,000-run simulation and "what matters most" | Opus 5.6 | **Done**, 2 questions open |
+| 6 | Charts and strategy comparison | Sonnet 5.6 | Next |
 | 7 | Sales file upload, checks, fake data | Sonnet 5.6 | Not started |
 | 8 | Price response from sales data | Opus 5.6 | Not started |
 | 9 | Review maths and claims, try to break it | Opus 5.6 | Not started |
@@ -83,25 +83,27 @@ Press Ctrl+C to stop it. To run the tests: `.venv\Scripts\python -m pytest`
 
 ## Done in step 3
 
-- `decisionlab/engine.py`: every formula in PLAN.md sections 5.1 to 5.8, and break-even (5.10) for price rises.
+- `decisionlab/engine.py`: every formula in PLAN.md sections 5.1 to 5.8, and break-even (5.10).
 - `decisionlab/checks.py`: the rejected inputs and warnings in section 7. The sales-file price warning waits for steps 7 and 8.
 - `tests/test_engine.py` and `tests/test_checks.py`: the plan's worked examples, with the arithmetic written in comments. The section 5.11 profit figures are checked too.
-- No wrong sums were found in the worked examples of sections 5.1 to 5.8, 5.10 and 5.11. The 5.9 trial-run table was not checked; that is step 5.
+- No wrong sums were found in the worked examples of sections 5.1 to 5.8, 5.10 and 5.11. The 5.9 trial-run table was checked in step 5.
 - 20 deliberate mistakes were put into the code one at a time. The tests caught all 20.
 
 How the code is used: percentages are written as 10 for 10%. `check_inputs(...)` returns errors and warnings. `at(answers, "likely")` picks one value from each range. `play_out(...)` works out one month.
 
-## Questions for the owner (nothing decided yet)
+## Decided by the owner before step 5 (all built and tested)
 
-1. **Break-even for a price cut.** The formula in 5.10 gives a negative "share you can lose", which really means "share you must gain". Show it as "you need at least X more customers per 100", or show nothing? Until then the code gives no figure for price cuts.
-2. **Quiet, normal and busy months all the same.** Should this also give the "This hides your uncertainty" warning? Section 7 only says "low, likely and high". Until then there is no warning.
-3. **Part-time staff.** Is 2.5 staff allowed? The plan only says "1 or more", so the code accepts it.
-4. **Net price exactly equal to cost.** See the first plan problem below. What should the message say?
+1. Break-even for a price cut: show "you need at least X more customers per 100".
+2. Quiet, normal and busy months all the same: show the "This hides your uncertainty" warning.
+3. Part-time staff such as 2.5: allowed.
+4. Net price exactly equal to cost: "You earn nothing on each sale".
+5. The "competitors match" safety rule applies to price cuts too.
+6. No button to reload the demo café.
+7. The "fictional" notice always stays.
+8. "Your estimate" stays on the strategy boxes.
+9. The premises question stays under the strategies.
 
-## Problems found in the plan (not changed)
-
-- Section 7 shows "You lose money on every sale" when net price is **at** or below cost. At exactly equal, a sale earns nothing but does not lose money. The code follows the plan for now.
-- Section 5.9 divides by (high − low). If low, likely and high are the same, which section 7 allows, that divides by zero. Step 5 must handle it, most simply by always using that one value.
+Both problems found in the plan in step 3 are fixed: the message in number 4, and the division by zero in section 5.9.
 
 ## Limits added because the maths needs them (not in the plan)
 
@@ -120,13 +122,29 @@ How the code is used: percentages are written as 10 for 10%. `check_inputs(...)`
 - The slow-start test problem is fixed: page tests now allow 30 seconds.
 - Checked: all 159 tests pass. Looked at in a browser at computer and phone width.
 
-## Questions from step 4 (nothing decided, current behaviour in brackets)
+## Done in step 5
 
-1. **Start over.** Should there be a button to empty the boxes, or to go back to the demo café? (No button: type over the numbers, or refresh for the demo.)
-2. **The "fictional" notice.** Should it disappear once the owner types their own numbers? (It always shows. The demo name stays until changed.)
-3. **"Your estimate" on decisions.** A strategy's price change is a choice, not an estimate. Should strategy boxes drop the label? (They show it, because the plan says every input does.)
-4. **Where to ask about the premises.** It belongs to "the business today" but only matters when a strategy adds staff. (Asked in "What could change", below the strategies.)
+- `decisionlab/simulate.py`: the 5,000 runs (PLAN.md 5.9) and "what matters most" (5.11).
+- `decisionlab/explain.py`: the break-even sentence, "about 2 in 100" wording, and plain names for the assumptions. Step 6 adds the rest.
+- `app.py`: a third tab, "Results", with plain tables. The page remembers results until an input changes.
+- When low, likely and high are the same, that one value is used every time.
+- Checked: all 218 tests pass. 23 deliberate mistakes were put into a copy of the code. The tests caught 22; the last one showed a badly chosen example, which was replaced and now catches it.
+- A separate calculation, written another way with 4 million runs, agrees with the app: typical profits within AED 80, chances within about 1 in 100.
+- Looked at in a browser at computer and phone width.
 
-## Next: step 5 (new chat, Opus 5.6)
+Demo café results now: change nothing 1,766 / 5,595 / 10,012; raise prices 10% 3,004 / 7,653 / 12,828 (bad / typical / good). These are close to the trial run in PLAN.md 5.9, not identical, because the random numbers differ.
 
-Build `decisionlab/simulate.py` (PLAN.md sections 5.9 and 5.11). `read_form` in `decisionlab/form.py` gives the inputs, and only run it when `check_inputs` reports no errors. Handle low = likely = high (see the second plan problem above). Ask the owner the open questions first.
+## Small choices made in step 5 (can be changed)
+
+- Chances close to 0 or 100 read "fewer than 1 in 100" or "more than 99 in 100", so rounding never says "never" or "always". Exactly 0 reads "none of the runs".
+- Differences under half a fils count as equal, because computers store decimals with tiny errors.
+- Each strategy lists only the assumptions that affect it.
+
+## Questions for the owner (nothing decided, current behaviour in brackets)
+
+1. **A price cut that needs more customers than you can serve.** In the demo café, a 10% cut needs 20 more per 100, which is above capacity. Show the figure with a note, or hide it? (It shows the figure and adds "That is more than you can serve.")
+2. **A strategy that changes nothing.** If a strategy is left blank, it always equals "Change nothing", and the table says it earned more in "none of the runs". Should it say "Same as changing nothing" instead? (Not changed. Best settled in step 6: the plan's wording rules would call it "usually earned less", which is wrong for a tie.)
+
+## Next: step 6 (new chat, Sonnet 5.6)
+
+Turn the plain Results tab into charts and a side-by-side comparison (PLAN.md section 8), and add the plain-word rules to `decisionlab/explain.py`. `compare(...)` gives bad, typical and good figures and the chances. `what_matters_most(...)` gives the ranking for one strategy. `play_out_runs(...)` gives every single run if a chart needs them. Still to show: that using the price answer for a price cut is an assumption (PLAN.md 5.3). Ask the owner the open questions first.

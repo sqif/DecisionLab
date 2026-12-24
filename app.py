@@ -1,9 +1,11 @@
 """DECISIONLAB: the screens. The maths lives in the decisionlab/ folder."""
 
+import pandas as pd
 import streamlit as st
 
 from decisionlab.checks import check_inputs
-from decisionlab.engine import CUT, HOLD, MATCH
+from decisionlab.engine import CUT, HOLD, MATCH, at, today
+from decisionlab.explain import ASSUMPTION_NAMES, break_even_sentence, in_100
 from decisionlab.form import (
     MAX_STRATEGIES,
     POINTS,
@@ -11,6 +13,7 @@ from decisionlab.form import (
     questions_in_use,
     read_form,
 )
+from decisionlab.simulate import RUNS, compare, what_matters_most
 
 # Sales files arrive in a later step, so every value is the owner's own for now.
 SOURCE = " · Your estimate"
@@ -179,6 +182,111 @@ def questions_section(asked):
         st.write("No questions are needed for these choices.")
 
 
+# Remember results until an input changes, instead of redoing 5,000 runs per click.
+remembered_compare = st.cache_data(show_spinner=False, max_entries=50)(compare)
+
+
+def money(amount):
+    return f"{round(amount):,}"
+
+
+def percent(share):
+    return f"{share * 100:.1f}%"
+
+
+def spread_table(outcomes, name, show):
+    """Bad, typical and good for each strategy."""
+    rows = []
+    for outcome in outcomes:
+        spread = getattr(outcome, name)
+        cases = (spread.bad, spread.typical, spread.good) if spread else None
+        rows.append([show(case) for case in cases] if cases else ["not available"] * 3)
+    st.table(
+        pd.DataFrame(
+            rows,
+            index=[outcome.strategy for outcome in outcomes],
+            columns=["Bad", "Typical", "Good"],
+        )
+    )
+
+
+def results_tab(business, outside, answers, strategies):
+    """A plain view of the numbers. Charts and explanations come in step 6."""
+    outcomes = remembered_compare(business, outside, answers, strategies)
+
+    st.subheader("Monthly profit (AED)")
+    st.write(
+        f"Today, a normal month makes AED {money(today(business).profit)}. "
+        f"Each strategy below was played out {RUNS:,} times with your ranges."
+    )
+    spread_table(outcomes, "profit", money)
+    st.caption(
+        "Bad: 1 month in 10 is worse than this. Typical: half are better, half "
+        "are worse. Good: 1 month in 10 is better than this. Profit is before "
+        "corporate tax, loan payments and any owner's pay you did not enter."
+    )
+
+    st.subheader("Chances")
+    st.table(
+        pd.DataFrame(
+            [
+                [
+                    in_100(outcome.chance_of_loss),
+                    "–"
+                    if outcome.chance_of_beating_nothing is None
+                    else in_100(outcome.chance_of_beating_nothing),
+                ]
+                for outcome in outcomes
+            ],
+            index=[outcome.strategy for outcome in outcomes],
+            columns=["Losing money", "Earning more than changing nothing"],
+        )
+    )
+
+    likely = at(outside, "likely"), at(answers, "likely")
+    sentences = [
+        break_even_sentence(business, strategy, *likely) for strategy in strategies
+    ]
+    if any(sentences):
+        st.subheader("Break-even")
+        for sentence in filter(None, sentences):
+            st.write(sentence)
+
+    st.subheader("What matters most")
+    st.caption(
+        "Each row moves one answer from low to high and keeps the rest at likely. "
+        "It does not show two things going wrong together. The runs above do."
+    )
+    for strategy in strategies:
+        rows = what_matters_most(business, outside, answers, strategy)
+        st.markdown(f"**{strategy.name}**: monthly profit (AED)")
+        st.table(
+            pd.DataFrame(
+                [
+                    [money(r.profit_at_low), money(r.profit_at_high), money(r.movement)]
+                    for r in rows
+                ],
+                index=[ASSUMPTION_NAMES[r.assumption] for r in rows],
+                columns=["At low", "At high", "Movement"],
+            )
+        )
+
+    for title, name, show in (
+        ("Units sold", "units_sold", money),
+        ("Revenue without VAT (AED)", "revenue", money),
+        ("Margin (profit as a share of revenue)", "margin", percent),
+    ):
+        st.subheader(title)
+        spread_table(outcomes, name, show)
+
+    st.caption(
+        f"{RUNS:,} runs make a chance accurate to about 1.4 points at worst, if "
+        "your ranges are right. More runs cannot fix a poor estimate. Each value is "
+        "picked separately, so the app does not know that, say, quiet months and "
+        "competitor cuts may arrive together."
+    )
+
+
 st.title("DECISIONLAB")
 st.write("Test a business decision before you make it.")
 st.info(
@@ -191,7 +299,9 @@ st.info(
 messages = st.container()
 
 asked = questions_in_use(st.session_state)
-business_screen, change_screen = st.tabs(["Your business", "What could change"])
+business_screen, change_screen, results_screen = st.tabs(
+    ["Your business", "What could change", "Results"]
+)
 with business_screen:
     business_tab(asked)
 with change_screen:
@@ -199,7 +309,8 @@ with change_screen:
     strategies_section()
     questions_section(asked)
 
-errors, warnings = check_inputs(*read_form(st.session_state))
+inputs = read_form(st.session_state)
+errors, warnings = check_inputs(*inputs)
 with messages:
     if errors:
         st.error(
@@ -209,4 +320,9 @@ with messages:
     for message in warnings:
         st.warning(message)
     if not errors:
-        st.success("These inputs can be used. Results arrive in a later step.")
+        st.success("These inputs can be used. Open the Results tab.")
+with results_screen:
+    if errors:
+        st.write("Results appear here once the messages above are fixed.")
+    else:
+        results_tab(*inputs)

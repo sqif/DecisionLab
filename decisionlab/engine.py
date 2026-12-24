@@ -218,6 +218,17 @@ def _month(price, demand, capacity, cost_per_unit, fixed_costs, staff_cost, mark
     )
 
 
+def earned_per_unit(month):
+    """What one sale leaves after its own cost: net price minus cost per unit.
+
+    Computers store decimals with tiny errors (7 x 1.10 gives
+    7.700000000000001), so a price equal to the cost is treated as exactly 0.
+    """
+    if math.isclose(month.net_price, month.cost_per_unit):
+        return 0.0
+    return month.net_price - month.cost_per_unit
+
+
 def today(business):
     """5.2: the business as it is now, before anything changes."""
     return _month(
@@ -264,19 +275,20 @@ def play_out(business, strategy, outside, answers, starting_demand=None):
 
 
 def break_even_loss(business, strategy, outside, answers):
-    """5.10: the share of customers a price rise can lose and still match
+    """5.10: the share of customers a price change can lose and still match
     'change nothing' (0.14 = 14 of every 100).
 
-    None means the simple formula does not apply: the strategy is not a price
-    rise alone, capacity is the limit, or a sale earns nothing.
-    Price cuts are left out until the owner decides what to show for them.
+    For a price cut the answer is negative: -0.19 means 19 more of every 100
+    are needed.
+    None means the simple formula does not apply: the strategy changes more
+    than the price, capacity is the limit, or a sale earns nothing.
     """
     only_price_changes = (
         strategy.own_cost_change == 0
         and strategy.marketing_change == 0
         and strategy.staff in (None, business.staff)
     )
-    if strategy.price_change <= 0 or not only_price_changes:
+    if strategy.price_change == 0 or not only_price_changes:
         return None
 
     old = play_out(business, Strategy("Change nothing"), outside, answers)
@@ -284,8 +296,8 @@ def break_even_loss(business, strategy, outside, answers):
     if old.turned_away > 0 or new.turned_away > 0:
         return None
 
-    old_per_unit = old.net_price - old.cost_per_unit
-    new_per_unit = new.net_price - new.cost_per_unit
+    old_per_unit = earned_per_unit(old)
+    new_per_unit = earned_per_unit(new)
     if old_per_unit <= 0 or new_per_unit <= 0:
         return None
     return 1 - old_per_unit / new_per_unit

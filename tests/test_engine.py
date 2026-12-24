@@ -179,6 +179,15 @@ def test_safety_rule_everyone_raising_prices_never_brings_more_customers():
     assert month.profit == near(16000, 1e-6)  # 4,000 x 15 - 44,000
 
 
+def test_safety_rule_also_applies_when_everyone_cuts_prices():
+    # The same answers: the sum is set to 0, so a shared 10% cut neither wins
+    # nor loses customers. Without the rule, 0.90 ^ 0.788 would lose 8%.
+    answers = Answers(lost_if_price_up_10=2, lost_if_competitors_cut_10=10)
+    cut = Strategy("s", price_change=-10)
+    month = play_out(CAFE, cut, Outside(competitors=MATCH), answers)
+    assert month.demand == 4000
+
+
 # ------------------------------------------------- 5.5: marketing
 
 
@@ -244,6 +253,8 @@ def test_effects_are_multiplied():
         (7, 6000, 5000, 0, 13000),
         # 4 x 900;  3,600 x 13 - 40,000
         (4, 3600, 3600, 1400, 6800),
+        # Part-time: 2.5 x 900 = 2,250;  2,250 x 13 - 34,000
+        (2.5, 2250, 2250, 2750, -4750),
     ],
 )
 def test_staff_when_5000_people_want_to_buy(
@@ -339,6 +350,25 @@ def test_break_even_loss_really_gives_the_same_profit():
     answers = replace(LIKELY, lost_if_price_up_10=loss * 100)
     month = play_out(CAFE, RAISE_10, LIKELY_OUTSIDE, answers)
     assert month.profit == near(5200, 1e-6)
+
+
+def test_break_even_for_a_price_cut_is_a_share_to_gain():
+    # New price 20 x 0.90 = 18.  12.30 / (18 - 7.70) = 12.30 / 10.30 = 1.194175
+    # A "loss" of 1 - 1.194175 = -0.194175 means 19.4 more of every 100.
+    cut = Strategy("s", price_change=-10)
+    loss = break_even_loss(CAFE, cut, LIKELY_OUTSIDE, LIKELY)
+    assert loss == near(-0.194175, 1e-6)
+    # Check: 4,000 x 1.194175 = 4,776.70 customers x 10.30 = 49,200, less
+    # 44,000 = 5,200, the same as changing nothing.
+    assert 4000 * (1 - loss) * 10.30 - 44000 == near(5200, 1e-6)
+
+
+def test_no_break_even_when_the_cut_price_only_covers_the_cost():
+    # Price 20 without VAT, cost 18: cut 10%, each sale earns 0. No number of
+    # customers makes up for that.
+    business = replace(CAFE, price=20, price_includes_vat=False, cost_per_unit=18)
+    cut = Strategy("s", price_change=-10)
+    assert break_even_loss(business, cut, CALM, LIKELY) is None
 
 
 @pytest.mark.parametrize(

@@ -213,16 +213,41 @@ def test_warns_when_every_sale_loses_money():
     assert warnings == ["Change nothing: you lose money on every sale."]
 
 
-def test_warns_when_net_price_equals_cost():
-    # Price 20 without VAT, cost 20: "at or below" includes equal.
+def test_net_price_equal_to_cost_earns_nothing_but_is_not_a_loss():
+    # Price 20 without VAT, cost 20. Supplier costs +10% then make it 22: a loss.
     business = replace(CAFE, price=20, price_includes_vat=False, cost_per_unit=20)
     _, warnings = check(business=business, strategies=[NOTHING])
-    assert warnings[0] == "Today: you lose money on every sale."
+    assert warnings == [
+        "Today: you earn nothing on each sale.",
+        "Change nothing: you lose money on every sale.",
+    ]
+
+
+def test_equal_is_recognised_even_when_the_computer_is_a_hair_out():
+    # 7 x 1.10 = 7.70, but the computer gets 7.700000000000001.
+    business = replace(CAFE, price=7.7, price_includes_vat=False, cost_per_unit=7)
+    _, warnings = check(business=business, strategies=[NOTHING])
+    assert warnings == ["Change nothing: you earn nothing on each sale."]
 
 
 def test_warns_when_low_likely_and_high_are_the_same():
     answers = replace(ANSWERS, lost_if_price_up_10=Range(8, 8, 8))
     assert_warned("hides your uncertainty", answers=answers)
+
+
+def test_warns_when_quiet_normal_and_busy_months_are_the_same():
+    same = replace(CAFE, quiet_units=4000, busy_units=4000)
+    assert_warned("This hides your uncertainty", business=same)
+    # Only one side the same still leaves a range, so no warning.
+    assert check(business=replace(CAFE, quiet_units=4000)) == ([], [])
+
+
+def test_part_time_staff_are_allowed():
+    part_time = replace(CAFE, staff=2.5)
+    assert check(business=part_time, strategies=[NOTHING, Strategy("s", staff=3.5)]) == (
+        [],
+        [],
+    )
 
 
 def test_warns_about_customers_turned_away():

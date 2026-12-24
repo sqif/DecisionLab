@@ -20,6 +20,20 @@ You accepted every suggestion below on 25 December 2026.
 
 One more was decided: **where the project folder lives.** It was planned inside OneDrive. Coding projects contain thousands of small files, and OneDrive can lock or duplicate them while syncing. The project moves to `C:\Users\User\Projects\DecisionLab` at the start of step 2. GitHub will then be the backup.
 
+**Decided later, before step 5 (25 December 2026):**
+
+| Question | Your decision | Where |
+|---|---|---|
+| Break-even for a price cut | Show "you need at least X more customers per 100" | 5.10 |
+| Quiet, normal and busy months all the same | Show "This hides your uncertainty" | 7 |
+| Part-time staff, such as 2.5 | Allowed | 3.1 |
+| Net price exactly equal to cost | Say "You earn nothing on each sale" | 7 |
+| "Competitors match" safety rule | Applies to price cuts too | 5.4 |
+| Button to reload the demo café | None | 8 |
+| "Fictional" notice | Always stays on the page | 8 |
+| "Your estimate" on strategy boxes | Keep it | 3.4 |
+| Where the premises question goes | Under the strategies | 3.1 |
+
 ---
 
 ## 2. How the app works, in one minute
@@ -66,11 +80,11 @@ The examples are the **fictional demo café**, used for every sum in this file.
 | Units wanted in a quiet / busy month | 3,500 / 4,700 | Quiet ≤ normal ≤ busy |
 | Cost per unit | AED 7 | 0 or more |
 | Fixed costs (rent, power, licences) | AED 22,000 | 0 or more. **Not** staff or marketing, so nothing is counted twice |
-| Number of staff | 5 | 1 or more. An owner working alone counts as 1 |
+| Number of staff | 5 | 1 or more. An owner working alone counts as 1. Part-time is fine, such as 2.5 |
 | Average monthly cost per staff member | AED 4,000 | 0 or more |
 | Marketing spend | AED 2,000 | 0 or more |
 | Most you can serve with today's staff | 4,500 | Above 0 |
-| Most the premises could serve with more staff | 6,000 | At least the number above. Asked only if a strategy adds staff |
+| Most the premises could serve with more staff | 6,000 | At least the number above. Asked only if a strategy adds staff, below the strategies |
 | Turned away in a normal month | 0 | Asked only if normal sales equal capacity |
 
 If prices include VAT, costs should be entered without the VAT the business claims back. The screen will say so.
@@ -190,7 +204,7 @@ Losing 5 of 100: ln(0.95) ÷ ln(0.90) = **0.487**
 
 - "Match" means they move by the same percentage as you. If you do not change your price, neither do they.
 - "Cut" means they cut whatever you do, so it also hurts "Change nothing".
-- **Safety rule:** if everyone raises prices together, the app never lets your customers go *up*. If the answers imply that, elasticity + sensitivity is set to 0.
+- **Safety rule:** if everyone raises prices together, the app never lets your customers go *up*. If the answers imply that, elasticity + sensitivity is set to 0. The same rule applies when everyone cuts prices: customers then stay the same.
 
 ### 5.5 Marketing, with less gain from each extra dirham
 
@@ -265,6 +279,8 @@ One answer hides the risk, so the app does the whole calculation 5,000 times per
 > if u is below the split: value = low + √(u × (high − low) × (likely − low))
 > otherwise: value = high − √((1 − u) × (high − low) × (high − likely))
 
+If low, likely and high are all the same, the formula would divide by zero. In that case the app uses that single value (corrected in step 5).
+
 For 4 / 8 / 20, the split is 4 ÷ 16 = 0.25. If u = 0.5: 20 − √(0.5 × 16 × 12) = 20 − 9.80 = **10.2 customers lost per 100**.
 
 **What is picked:** normal monthly demand, supplier cost change, and the answers to the section 3.4 questions in use. For demand, the three points are the quiet, normal and busy month. If people are turned away, they are added to the normal month, and the busy month must be at least that high.
@@ -299,7 +315,13 @@ Raising prices 10% has a typical profit of 7,500, not the 8,624 in section 5.8. 
 
 > **share of customers you can lose = 1 − (old profit per unit sold ÷ new profit per unit sold)**
 
-Here "profit per unit sold" is net price minus cost per unit. With supplier costs up 10%: 1 − (12.30 ÷ 14.30) = **14%**. So a 10% price rise beats changing nothing if you lose fewer than about 14 of every 100 customers. This simple version covers price changes only, and only when capacity is not the limit.
+Here "profit per unit sold" is net price minus cost per unit. With supplier costs up 10%: 1 − (12.30 ÷ 14.30) = **14%**. So a 10% price rise beats changing nothing if you lose fewer than about 14 of every 100 customers. For a price **cut**, the same sum turned around gives the customers you must gain:
+
+> **extra customers needed = (old profit per unit sold ÷ new profit per unit sold) − 1**
+
+A 10% cut makes the net price AED 18: 12.30 ÷ 10.30 − 1 = 19.4%. The app rounds up and says "you need at least 20 more customers per 100". If that is more than the business can serve, it says so.
+
+This simple version covers price changes only, and only when capacity is not the limit.
 
 ### 5.11 What matters most
 
@@ -368,8 +390,9 @@ These cut-offs are my judgement, not a law. Step 8 will test them on fake data.
 - a price change beyond ±20% when there is no data, because the question was about 10%
 - a price outside the range seen in the sales file
 - extra marketing above 3 times the amount in the question
-- net price at or below cost per unit ("You lose money on every sale")
-- low, likely and high all the same ("This hides your uncertainty")
+- net price below cost per unit ("You lose money on every sale")
+- net price exactly equal to cost per unit ("You earn nothing on each sale")
+- low, likely and high all the same, or quiet, normal and busy months all the same ("This hides your uncertainty")
 - demand above capacity ("About 500 customers would be turned away")
 
 ---
@@ -427,7 +450,7 @@ The app never says "you should" or "you will earn".
 | `decisionlab/checks.py` | Section 7 | 3, 4 |
 | `decisionlab/demo.py` | The fictional café | 4 |
 | `decisionlab/simulate.py` | Sections 5.9 and 5.11 | 5 |
-| `decisionlab/explain.py` | Plain-word rules | 6 |
+| `decisionlab/explain.py` | Plain-word rules (break-even and "in 100" wording so far) | 5, 6 |
 | `decisionlab/salesfile.py` | Reading and checking files | 7 |
 | `decisionlab/price_response.py` | Section 6 estimate | 8 |
 | `tests/` | The worked examples in this file, as automatic tests | 3 onwards |

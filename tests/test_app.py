@@ -4,6 +4,9 @@ from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
+from decisionlab import demo
+from decisionlab.simulate import compare
+
 APP = Path(__file__).resolve().parents[1] / "app.py"
 
 # Streamlit can be slow to start, so allow much more than its usual 3 seconds.
@@ -115,3 +118,92 @@ def test_a_warning_reaches_the_screen():
     app = open_app()
     set_number(app, "s2_price_change", 30.0)
     assert any("much bigger than the 10%" in warning.value for warning in app.warning)
+
+
+def test_the_fictional_notice_stays_after_typing_your_own_numbers():
+    app = open_app()
+    set_number(app, "price", 30.0)
+    assert "fictional" in app.info[0].value
+
+
+def test_there_is_no_button_to_reload_the_demo_cafe():
+    assert not open_app().button
+
+
+def test_part_time_staff_can_be_typed():
+    app = open_app()
+    set_number(app, "staff", 2.5)
+    assert app.number_input(key="staff").value == 2.5
+    assert not app.error
+
+
+def test_the_premises_box_is_with_the_strategies():
+    app = open_app()
+    set_number(app, "s2_staff", 6.0)
+    change_screen = app.tabs[1]
+    assert change_screen.label == "What could change"
+    assert "premises_capacity" in {box.key for box in change_screen.number_input}
+
+
+# ------------------------------------------------- results
+
+
+def results_tab(app):
+    tab = app.tabs[2]
+    assert tab.label == "Results"
+    return tab
+
+
+def test_results_match_the_calculation_code():
+    tables = [table.value for table in results_tab(open_app()).table]
+    outcomes = compare(demo.BUSINESS, demo.OUTSIDE, demo.ANSWERS, demo.STRATEGIES)
+    profit, chances = tables[0], tables[1]
+    assert list(profit.index) == [outcome.strategy for outcome in outcomes]
+    for row, outcome in zip(profit.itertuples(index=False), outcomes):
+        assert list(row) == [
+            f"{outcome.profit.bad:,.0f}",
+            f"{outcome.profit.typical:,.0f}",
+            f"{outcome.profit.good:,.0f}",
+        ]
+    # 2.1% of runs lose money; 82.0% of runs beat changing nothing.
+    assert list(chances.iloc[0]) == ["about 2 in 100", "–"]
+    assert chances.iloc[1, 1] == "about 82 in 100"
+
+
+def test_results_show_what_matters_most():
+    tables = [table.value for table in results_tab(open_app()).table]
+    # The plan's table for "Raise prices 10%" (section 5.11).
+    raise_10 = next(
+        table for table in tables if "15,787" in table.to_string()
+    )
+    assert list(raise_10.index) == [
+        "How busy the month is",
+        "How strongly customers react to your price",
+        "Supplier costs",
+    ]
+    assert list(raise_10.iloc[1]) == ["10,912", "1,760", "9,152"]
+
+
+def test_results_show_the_break_even():
+    app = open_app()
+    words = " ".join(item.value for item in results_tab(app).markdown)
+    assert "fewer than about 14 of every 100" in words
+    set_number(app, "s2_price_change", -10.0)
+    words = " ".join(item.value for item in results_tab(app).markdown)
+    assert "at least 20 more customers per 100" in words
+
+
+def test_no_results_until_the_errors_are_fixed():
+    app = open_app()
+    set_number(app, "price", None)
+    assert not results_tab(app).table
+
+
+def test_results_change_when_an_input_changes():
+    app = open_app()
+    before = results_tab(app).table[0].value.iloc[0, 1]
+    set_number(app, "fixed_costs", 23000.0)
+    after = results_tab(app).table[0].value.iloc[0, 1]
+    # AED 1,000 more in fixed costs takes AED 1,000 off every month's profit.
+    change = int(before.replace(",", "")) - int(after.replace(",", ""))
+    assert change in (999, 1000, 1001)  # each figure is rounded
