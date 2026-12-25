@@ -18,7 +18,7 @@ The owner finds the Streamlit screens basic and outdated. They want something fu
 2. **My numbers.** One short question per screen, with a slider and a box to type in: price, sales in a month, cost per sale, fixed costs, staff, marketing. Unusual questions appear only when needed.
 3. **Mission control.**
    - **Move cards:** Raise prices, Boost marketing, Small rise + marketing, Cut prices, Hire one person, Supplier shock. A tap sets the sliders.
-   - **Other (asked for by the owner):** type a name for your own option, then say what you think it changes (price %, customers %, extra monthly cost), labelled "Your estimate". The app does not guess numbers from the words.
+   - **Other (asked for by the owner):** type a name for your own option, then say what you think it changes (price %, customers %, and an amount each month marked "costs me more" or "saves me money", so no minus sign is needed), labelled "Your estimate". The app does not guess numbers from the words.
    - **Sliders:** price, marketing, staff. Readouts react while dragging.
    - **Readouts:** typical profit large, with bad and good beside it, the chance of losing money, the chance of beating "change nothing", and customers.
    - **Gauge and range bar** that move smoothly. One plain sentence says what just happened.

@@ -14,14 +14,14 @@ header{display:flex;justify-content:space-between;align-items:center;flex-wrap:w
 p.note,small{color:var(--dim);font-size:14px}
 .s{background:var(--panel);border-top:1px solid var(--gold);padding:28px}
 button{font:400 16px var(--body);color:var(--ink);background:none;border:1px solid var(--line);padding:11px 22px;cursor:pointer;transition:border-color .2s,background .2s}
-button:hover{border-color:var(--gold)}button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+button:hover{border-color:var(--gold)}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
 .go{background:var(--gold);color:#14181c;border-color:var(--gold);font-weight:500}
 input[type=range]{width:100%;appearance:none;background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 2.5%);height:22px;cursor:pointer}
 input[type=range]::-webkit-slider-thumb{appearance:none;width:4px;height:32px;background:var(--red)}
 input[type=range]::-moz-range-thumb{width:4px;height:32px;border:0;border-radius:0;background:var(--red)}
 input[type=number]{font:400 clamp(34px,6vw,60px) var(--head);color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);width:6.5ch}
 #other{border-bottom:1px solid var(--line);padding-bottom:22px;margin-bottom:22px}#other p{margin-top:14px}
-#other input{display:block;width:100%;margin-top:6px;font:400 20px var(--body);color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);padding:4px 0}
+#other select option{background:var(--panel)}#other input,#other select{display:block;width:100%;margin-top:6px;font:400 20px var(--body);color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);padding:4px 0}
 .tag{font-size:13px;color:var(--blue);border-bottom:1px solid var(--blue)}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
 .desk{display:grid;grid-template-columns:220px minmax(0,1fr);padding:0}
@@ -69,7 +69,8 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{f
 <p class="note">Now say what you think it changes. <span class="tag">Your estimate</span></p>
 <div class="knobs"><label>Your price, % up or down<input type="number" id="oprice" min="-10" max="20" value="0"></label>
 <label>Customers, % more or fewer<input type="number" id="ocust" min="-90" max="200" value="0"></label>
-<label>Extra cost a month, AED<input type="number" id="ocost" step="250" value="0"></label></div>
+<label>Each month it<select id="osign"><option value="1">costs me more</option><option value="-1">saves me money</option></select></label>
+<label>By how much, AED<input type="number" id="ocost" min="0" step="250" value="0"></label></div>
 <div class="acts"><button class="go">Show the numbers</button><small id="oerr" role="alert" style="align-self:center"></small></div></form>
 <div class="read" id="read"><div><small>A typical month's profit, AED</small><div class="num" id="ty"></div></div>
 <div class="side"><div><small>Bad month</small><b id="bd" style="color:var(--red)"></b></div><div><small>Good month</small><b id="gd" style="color:var(--green)"></b></div></div></div>
@@ -165,7 +166,7 @@ function pick(b){own=null;panel(false);[$("p").value,$("k").value,$("t").value]=
 moveButtons().forEach(b=>b.onclick=()=>pick(b));
 $("otherbtn").onclick=()=>{panel(true);$("oerr").textContent="";$("oname").focus()};
 $("other").onsubmit=e=>{e.preventDefault();
-const name=$("oname").value.trim(),a=+$("oprice").value,u=+$("ocust").value,x=+$("ocost").value;
+const name=$("oname").value.trim(),a=+$("oprice").value,u=+$("ocust").value,x=+$("osign").value*Math.abs(+$("ocost").value);
 const bad=!name?"Give your option a name first.":a<-10||a>20?"Price can go from 10% down to 20% up.":u<-90||u>200?"Customers can go from 90% fewer to 200% more.":!a&&!u&&!x?"Change at least one of the three numbers.":"";
 $("oerr").textContent=bad;if(bad)return;
 own={name,x,u};$("p").value=a;$("k").value=0;$("t").value=0;
