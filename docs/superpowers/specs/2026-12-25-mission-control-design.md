@@ -28,6 +28,10 @@ The owner finds the Streamlit screens basic and outdated. They want something fu
 
 "Fun" comes from instant reaction, motion and cards. No points or prizes: a score would suggest one strategy is certainly best.
 
+## Question wording
+
+Decided by the owner: the price question for the café reads "On average, how much does a customer spend each time?", not "What do you charge for one visit?". All questions use everyday words for the kind of business.
+
 ## Rules that stay (from the brief)
 
 - Never one profit figure alone: bad, typical and good, plus the chance of losing money.
