@@ -6,7 +6,7 @@ Status: **no owner has tried the app yet.** Fill this in only with what a real p
 
 Replace the two parts in [brackets], then send it.
 
-> Hi [name], I am a university student and I built a small free tool (with AI help) that shows what could happen if a business changes its prices, costs, marketing or staff. Would you try it for 15 minutes and tell me what was confusing or wrong? You can use rough numbers, nothing needs to be exact, and there is no account. It is an early project, so please do not base a real decision on it alone. Link: [link]
+> Hi [name], I am a high school student and I built a small free tool (with AI help) that shows what could happen if a business changes its prices, costs, marketing or staff. Would you try it for 15 minutes and tell me what was confusing or wrong? You can use rough numbers, nothing needs to be exact, and there is no account. It is an early project, so please do not base a real decision on it alone. Link: https://nq73ghi99dyanvc5hnqmyq.streamlit.app
 
 ## While they try it
 

@@ -2,14 +2,14 @@
 
 Read this first in every new chat. Then read only the parts of `PLAN.md` that the step needs.
 
-**Now:** all 10 steps are built (25 December 2026). Two things wait for the owner: putting the app online (`DEPLOY.md`) and a real owner trying it (`OWNER_FEEDBACK.md`).
+**Now:** all 10 steps are built (25 December 2026). The app is online: https://nq73ghi99dyanvc5hnqmyq.streamlit.app. One thing waits for the owner: a real owner trying it (`OWNER_FEEDBACK.md`).
 
 ## Steps
 
 | Step | Task | Model | Status |
 |---|---|---|---|
 | 1 | Plan the app, inputs and formulas | Opus 5.6 | **Done, approved** |
-| 2 | Project setup, GitHub, blank live page | Sonnet 5.6 | **Done, except the live page** |
+| 2 | Project setup, GitHub, blank live page | Sonnet 5.6 | **Done** |
 | 3 | Calculation engine and hand-worked tests | Opus 5.6 | **Done** |
 | 4 | Input screens and demo café | Sonnet 5.6 | **Done** |
 | 5 | 5,000-run simulation and "what matters most" | Opus 5.6 | **Done** |
@@ -17,7 +17,7 @@ Read this first in every new chat. Then read only the parts of `PLAN.md` that th
 | 7 | Sales file upload, checks, fake data | Sonnet 5.6 | **Done** |
 | 8 | Price response from sales data | Opus 5.6 | **Done** |
 | 9 | Review maths and claims, try to break it | Opus 5.6 | **Done** |
-| 10 | Polish, deploy, README, learning guide, feedback form | Sonnet 5.6 | **Done, except the live page** |
+| 10 | Polish, deploy, README, learning guide, feedback form | Sonnet 5.6 | **Done** |
 
 ## Done in step 1
 
@@ -59,16 +59,6 @@ Read this first in every new chat. Then read only the parts of `PLAN.md` that th
 
 - The repository is private.
 - `BRIEF.md` is private. It stays on this computer and is listed in `.gitignore`, so GitHub does not hold a copy.
-
-## Waiting for the owner: the live page
-
-Not done. It needs your own sign-in, and can be done at any later point.
-
-1. Go to https://share.streamlit.io and sign in with GitHub.
-2. Allow Streamlit to see private repositories if it asks.
-3. Choose **Create app**, then deploy from GitHub.
-4. Repository `sqif/DecisionLab`, branch `main`, main file `app.py`. Under advanced settings pick Python 3.13.
-5. Press **Deploy**. An app from a private repository may be visible only to you until you change its sharing settings.
 
 ## Run it on this computer
 
@@ -287,10 +277,16 @@ Checked: all 442 tests pass, 3 of them new. No questions are open.
 
 **Not tested:** a real phone, the live website, several people at once, files near the 10 MB limit, real sales data. The sales-file upload was not repeated in the browser in this step.
 
+## Put online (25 December 2026)
+
+- Live on Streamlit Community Cloud, Python 3.13, from `main`: https://nq73ghi99dyanvc5hnqmyq.streamlit.app
+- The owner chose to make the GitHub repository public, because Community Cloud allows one private app per workspace. Earlier notes that call it private are out of date.
+- Checked on the live site: the demo café loads, typical profit for "Change nothing" (5,595) and "Raise prices 10%" (7,653) match, and the fictional sales file reports about 10 customers lost per 100.
+- Not checked: a real phone, a browser that is not signed in, a page refresh after upload.
+
 ## Waiting for the owner
 
-1. Put the app online: follow `DEPLOY.md`, then check the live link.
-2. Choose whether the app is public or private.
-3. Send the invitation in `OWNER_FEEDBACK.md` to one local owner, and record what they say.
+1. Open the live link in a private window on a phone.
+2. Send the invitation in `OWNER_FEEDBACK.md` to one local owner, and record what they say.
 
-The brief's "Done" list: live link and real owner are still open. The rest is done.
+The brief's "Done" list: a real owner trying it is still open. The rest is done.

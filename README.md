@@ -2,6 +2,8 @@
 
 Test a business decision before making it for real.
 
+**Live app:** https://nq73ghi99dyanvc5hnqmyq.streamlit.app
+
 A café owner thinks about raising prices by 10%. DECISIONLAB shows what could happen to customers, revenue, profit and margin in a month: a bad case, a typical case, a good case, and the chance of losing money. It can also test supplier cost rises, competitors changing their prices, more or less marketing, and more or fewer staff.
 
 **This app was built with AI help.** I am a beginner in Python. An AI assistant (Claude) wrote the code with me, step by step, and I made the decisions about what the app should do.
