@@ -20,6 +20,8 @@ input[type=range]{width:100%;appearance:none;background:repeating-linear-gradien
 input[type=range]::-webkit-slider-thumb{appearance:none;width:4px;height:32px;background:var(--red)}
 input[type=range]::-moz-range-thumb{width:4px;height:32px;border:0;border-radius:0;background:var(--red)}
 input[type=number]{font:400 clamp(34px,6vw,60px) var(--head);color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);width:6.5ch}
+#other{border-bottom:1px solid var(--line);padding-bottom:22px;margin-bottom:22px}#other p{margin-top:14px}
+#other input{display:block;width:100%;margin-top:6px;font:400 20px var(--body);color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);padding:4px 0}
 .tag{font-size:13px;color:var(--blue);border-bottom:1px solid var(--blue)}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
 .desk{display:grid;grid-template-columns:220px minmax(0,1fr);padding:0}
@@ -60,8 +62,15 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{f
 <div id="control" hidden>
 <section class="s desk" id="desk">
 <nav class="plan" id="moves"><p>Pick a move</p>
-<button data-m="0,0,0">Change nothing</button><button data-m="10,0,0">Raise prices</button><button data-m="0,2000,0">Boost marketing</button><button data-m="5,1000,0">Small rise and marketing</button><button data-m="-10,0,0">Cut prices</button><button data-m="0,0,1">Hire one person</button></nav>
+<button data-m="0,0,0">Change nothing</button><button data-m="10,0,0">Raise prices</button><button data-m="0,2000,0">Boost marketing</button><button data-m="5,1000,0">Small rise and marketing</button><button data-m="-10,0,0">Cut prices</button><button data-m="0,0,1">Hire one person</button><button id="otherbtn" aria-expanded="false">Other: type your own</button></nav>
 <div class="view">
+<form id="other" hidden novalidate>
+<label>What do you want to try?<input type="text" id="oname" maxlength="60" placeholder="Open on Fridays"></label>
+<p class="note">Now say what you think it changes. <span class="tag">Your estimate</span></p>
+<div class="knobs"><label>Your price, % up or down<input type="number" id="oprice" min="-10" max="20" value="0"></label>
+<label>Customers, % more or fewer<input type="number" id="ocust" min="-90" max="200" value="0"></label>
+<label>Extra cost a month, AED<input type="number" id="ocost" step="250" value="0"></label></div>
+<div class="acts"><button class="go">Show the numbers</button><small id="oerr" role="alert" style="align-self:center"></small></div></form>
 <div class="read" id="read"><div><small>A typical month's profit, AED</small><div class="num" id="ty"></div></div>
 <div class="side"><div><small>Bad month</small><b id="bd" style="color:var(--red)"></b></div><div><small>Good month</small><b id="gd" style="color:var(--green)"></b></div></div></div>
 <canvas id="tape" role="img" aria-label="Spread of possible monthly profit"></canvas>
@@ -112,11 +121,11 @@ $("mine").onclick=()=>{V={...DEMO};q=0;question();show("ask")};
 $("home").onclick=()=>show("start");
 $("back").onclick=()=>{if(q){q--;question()}else show("start")};
 $("next").onclick=()=>{if(q<Q.length-1){q++;question()}else{fresh();show("control")}};
-function result(a,m,s){
+function result(a,m,s,x=0,u=0){
 const net=V.price/1.05,cost=V.cost*1.1,pad=V.units*V.cost*.0141,margin=Math.max(1,Math.abs(net-cost))*V.units;
-const calc=(a,m,s)=>V.units*Math.max(0,1-.0105*a+.032*m/1000*(1-Math.max(0,m-2000)/8000))*(net*(1+a/100)-cost)-V.fixed-(V.staff+s)*V.pay-V.mkt-m+pad;
-const y=calc(a,m,s),y0=calc(0,0,0),lo=margin*.078,hi=margin*.09,b=y-lo*(1+Math.abs(a)/100),g=y+hi*(1+a/60);
-const same=!a&&!m&&!s,c=Math.round(Math.max(2,Math.min(98,50+(y-y0)/(margin/768))));
+const calc=(a,m,s,x=0,u=0)=>V.units*(1+u/100)*Math.max(0,1-.0105*a+.032*m/1000*(1-Math.max(0,m-2000)/8000))*(net*(1+a/100)-cost)-V.fixed-(V.staff+s)*V.pay-V.mkt-m-x+pad;
+const y=calc(a,m,s,x,u),y0=calc(0,0,0),lo=margin*.078,hi=margin*.09,b=y-lo*(1+Math.abs(a)/100),g=y+hi*(1+a/60);
+const same=!a&&!m&&!s&&!x&&!u,c=Math.round(Math.max(2,Math.min(98,50+(y-y0)/(margin/768))));
 const l=Math.max(1,Math.min(99,Math.round(10-b/(lo/9))));
 return{y,y0,b,g,same,c,l,lo0:y0-2.5*lo,hi0:y0+3*hi}}
 const Z=[];let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
@@ -137,9 +146,10 @@ x.fillStyle="#efe9da";x.fillRect(px(to.y0),6,1,112);x.textAlign="right";x.fillTe
 $("ty").textContent=f(v.y);$("bd").textContent=f(v.b);$("gd").textContent=f(v.g)}
 function step(t){start??=t;const k=Math.min(1,(t-start)/350),e=1-(1-k)**3;
 now={b:from.b+(to.b-from.b)*e,y:from.y+(to.y-from.y)*e,g:from.g+(to.g-from.g)*e};paint(now);if(k<1)frame=requestAnimationFrame(step)}
-const values=()=>[+$("p").value,+$("k").value,+$("t").value];
+let own=null;
+const values=()=>[+$("p").value,+$("k").value,+$("t").value,own?own.x:0,own?own.u:0];
 function draw(still){
-const [a,m,s]=values(),r=result(a,m,s);
+const [a,m,s]=values(),r=result(...values());
 $("pl").textContent=(a>0?"+":"")+a+"%";$("ml").textContent="+"+f(m);$("sl").textContent=(s>0?"+":"")+s;
 [...$("ticks").children].forEach((e,i)=>e.className=!r.same&&i<r.c?"y":"");
 $("cnt").textContent=r.same?"This is today, so there is nothing to beat yet.":"Out of 100 possible months, "+r.c+" beat changing nothing.";
@@ -149,16 +159,24 @@ $("kept").textContent="";
 cancelAnimationFrame(frame);from=now||r;to=r;start=null;
 if(still===true||matchMedia("(prefers-reduced-motion: reduce)").matches){now=r;paint(r)}else frame=requestAnimationFrame(step)}
 const moveButtons=()=>$("moves").querySelectorAll("button");
-const moveName=()=>{const on=$("moves").querySelector(".on");if(on)return on.textContent;const [a,m,s]=values();return "Price "+(a>0?"+":"")+a+"%, marketing +"+f(m)+", staff "+(s>0?"+":"")+s};
-function pick(b){[$("p").value,$("k").value,$("t").value]=b.dataset.m.split(",");moveButtons().forEach(x=>x.classList.toggle("on",x===b));draw()}
+const moveName=()=>{if(own)return own.name;const on=$("moves").querySelector(".on");if(on)return on.textContent;const [a,m,s]=values();return "Price "+(a>0?"+":"")+a+"%, marketing +"+f(m)+", staff "+(s>0?"+":"")+s};
+function panel(open){$("other").hidden=!open;$("otherbtn").setAttribute("aria-expanded",open)}
+function pick(b){own=null;panel(false);[$("p").value,$("k").value,$("t").value]=b.dataset.m.split(",");moveButtons().forEach(x=>x.classList.toggle("on",x===b));draw()}
 moveButtons().forEach(b=>b.onclick=()=>pick(b));
+$("otherbtn").onclick=()=>{panel(true);$("oerr").textContent="";$("oname").focus()};
+$("other").onsubmit=e=>{e.preventDefault();
+const name=$("oname").value.trim(),a=+$("oprice").value,u=+$("ocust").value,x=+$("ocost").value;
+const bad=!name?"Give your option a name first.":a<-10||a>20?"Price can go from 10% down to 20% up.":u<-90||u>200?"Customers can go from 90% fewer to 200% more.":!a&&!u&&!x?"Change at least one of the three numbers.":"";
+$("oerr").textContent=bad;if(bad)return;
+own={name,x,u};$("p").value=a;$("k").value=0;$("t").value=0;
+moveButtons().forEach(b=>b.classList.toggle("on",b===$("otherbtn")));draw();$("read").scrollIntoView({block:"nearest"})};
 ["p","k","t"].forEach(id=>$(id).oninput=()=>{moveButtons().forEach(b=>b.classList.remove("on"));draw()});
 let kept=[];
 function table(){$("rows").innerHTML="";kept.forEach(([name,r])=>{const tr=$("rows").insertRow();[name,f(r.b),f(r.y),f(r.g),r.same?"":r.c+" in 100"].forEach(v=>tr.insertCell().textContent=v)})}
 $("keep").onclick=()=>{const name=moveName(),r=result(...values());let say="Added below.";
 if(kept.some(k=>k[0]===name))say="Already in the table.";else if(kept.length===4)say="You can compare four. Start over to clear them.";else{kept.push([name,r]);table()}
 $("kept").textContent=say};
-function fresh(){now=null;const b=moveButtons()[0];[$("p").value,$("k").value,$("t").value]=[0,0,0];moveButtons().forEach(x=>x.classList.toggle("on",x===b));kept=[["Change nothing",result(0,0,0)]];table()}
+function fresh(){now=null;own=null;panel(false);$("other").reset();const b=moveButtons()[0];[$("p").value,$("k").value,$("t").value]=[0,0,0];moveButtons().forEach(x=>x.classList.toggle("on",x===b));kept=[["Change nothing",result(0,0,0)]];table()}
 $("assume").oninput=e=>e.target.previousElementSibling.textContent=e.target.value;
 $("file").onchange=()=>$("filesay").textContent="This mockup does not read files yet. The finished app will.";
 onresize=()=>{if(now)paint(now)};document.fonts.ready.then(()=>{if(now)paint(now)});
