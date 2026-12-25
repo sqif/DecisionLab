@@ -62,6 +62,7 @@ One more was decided: **where the project folder lives.** It was planned inside 
 | Question | Your decision | Where |
 |---|---|---|
 | Sales files with strong seasons | Ask for at least 52 full weeks, instead of 26. The warning stays | 6 |
+| Weeks that lost rows, in the price estimate | Skip them, although months that lost rows are kept | 6 |
 
 ---
 
@@ -416,7 +417,7 @@ So the shortest history allowed gives a rough answer, but its range is honest ab
 
 **Details settled when it was built (step 8, can be changed):**
 
-- Weeks run Monday to Sunday. A week that lost rows, or that the file covers only partly, is skipped. (Months that lost rows are kept, so the two differ.) Free and zero-sale rows are ignored.
+- Weeks run Monday to Sunday. A week that lost rows, or that the file covers only partly, is skipped. (Months that lost rows are kept. The difference is your decision: a week that is too low could look like a reaction to price.) Free and zero-sale rows are ignored.
 - A week's price is the average paid. Weekly prices within 1% of each other count as one level.
 - The answers are rounded to one decimal, such as 10.8 customers lost per 100.
 - All three answers must still be the file's own for the price reaction to be called "From your data".

@@ -2,7 +2,7 @@
 
 Read this first in every new chat. Then read only the parts of `PLAN.md` that the step needs.
 
-**Now:** step 2 is done except the live page, which waits for the owner's Streamlit sign-in (25 December 2026). Steps 3 to 8 are done, with questions open from step 8 (below). Step 9 is next.
+**Now:** step 2 is done except the live page, which waits for the owner's Streamlit sign-in (25 December 2026). Steps 3 to 8 are done, with no open questions. Step 9 is next.
 
 ## Steps
 
@@ -15,7 +15,7 @@ Read this first in every new chat. Then read only the parts of `PLAN.md` that th
 | 5 | 5,000-run simulation and "what matters most" | Opus 5.6 | **Done** |
 | 6 | Charts and strategy comparison | Sonnet 5.6 | **Done** |
 | 7 | Sales file upload, checks, fake data | Sonnet 5.6 | **Done** |
-| 8 | Price response from sales data | Opus 5.6 | **Done**, questions open |
+| 8 | Price response from sales data | Opus 5.6 | **Done** |
 | 9 | Review maths and claims, try to break it | Opus 5.6 | Next |
 | 10 | Polish, deploy, README, learning guide, feedback form | Sonnet 5.6 | Not started |
 
@@ -213,10 +213,7 @@ Listed in PLAN.md section 6 under "Details settled when it was built (step 8)". 
 
 - Months that lost rows are kept, with a warning naming them. This replaces the earlier decision to skip them.
 - Strong seasons: the app asks for at least 52 full weeks instead of 26, and keeps the warning. A file of exactly one calendar year can fall one week short.
-
-## Questions for the owner (nothing decided, current behaviour in brackets)
-
-1. **Weeks that lost rows.** The monthly numbers keep a month that lost rows, but the price estimate skips a week that lost rows, because a week that is too low could look like a reaction to price. Should weeks stay different? (Skipped.)
+- Weeks that lost rows stay out of the price estimate, although months are kept. A week that is too low could look like a reaction to price.
 
 Rows with no readable date: the app cannot tell which month they belong to. It warns and uses the months, in line with the decision to keep months that lost rows.
 
