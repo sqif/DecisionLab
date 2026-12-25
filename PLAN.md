@@ -64,6 +64,18 @@ One more was decided: **where the project folder lives.** It was planned inside 
 | Sales files with strong seasons | Ask for at least 52 full weeks, instead of 26. The warning stays | 6 |
 | Weeks that lost rows, in the price estimate | Skip them, although months that lost rows are kept | 6 |
 
+**Decided after step 9 (25 December 2026):**
+
+| Question | Your decision | Where |
+|---|---|---|
+| Seasons in the price estimate | Add two smooth yearly waves, keep the warning, and say how often the range held the truth in tests | 6 |
+| Upload limit | 10 MB | 10 |
+| American (month-first) dates | Stop and say so | 6 |
+| Days with no rows | Warn about any gap of 7 days or more | 6 |
+| "All of the runs" | Add "with the ranges you gave" | 8 |
+| "Earned more" when both options lose money | Say "did better than changing nothing" | 8 |
+| Quiet and busy months include past price changes | List it as a limit | 10 |
+
 ---
 
 ## 2. How the app works, in one minute
@@ -373,7 +385,7 @@ In plain words: "How busy the month is matters most. After that, it is how many 
 
 **Columns needed:** date, units sold, and either price or revenue. If only revenue is given, price = revenue ÷ units. The owner says whether these include VAT.
 
-**Checks, each with a plain message:** missing columns, unreadable dates, missing or negative values, dates in the future, numbers above 1 trillion, rows with more values than columns (such as 1,200 without quotation marks), a quotation mark that is never closed, duplicate rows and an empty file. Nothing is silently fixed: the app says how many rows it left out and why. Identical rows are left out only if they have a receipt number. Without one they are kept, with a warning, because two real sales can look the same (your decision).
+**Checks, each with a plain message:** missing columns, unreadable dates, missing or negative values, dates in the future, numbers above 1 trillion, rows with more values than columns (such as 1,200 without quotation marks), a quotation mark that is never closed, duplicate rows and an empty file. A file is stopped if more of its dates make sense only month first (American) than are certain some other way. A stretch of 7 days or more with no rows gets a warning that names it. Nothing is silently fixed: the app says how many rows it left out and why. Identical rows are left out only if they have a receipt number. Without one they are kept, with a warning, because two real sales can look the same (your decision).
 
 **What it fills in:** normal month = the median (middle) full month; quiet and busy = the lowest and highest full months, if there are at least 6. A month that lost rows still counts, and the app names it and warns that its total may be too low (your decision). These are labelled "From your data". The owner can overwrite them, and the label then changes to "Your estimate". Removing the file puts the earlier numbers back.
 
@@ -383,9 +395,9 @@ In plain words: "How busy the month is matters most. After that, it is how many 
 
 Sales are grouped by week. The app then finds the line that best fits:
 
-> **ln(units) = start + elasticity × ln(price) + trend × week number**
+> **ln(units) = start + elasticity × ln(price) + trend × week number + two yearly waves**
 
-The trend stops general growth being mistaken for a price effect. The method is called *linear regression*. The result is turned back into the same plain question:
+The trend stops general growth being mistaken for a price effect. The two waves do the same for seasons (your decision after step 9). One goes up and down once a year and the other twice, each adding a sine and a cosine of the week number, so that the peak can fall in any week. The method is called *linear regression*. The result is turned back into the same plain question:
 
 > customers lost per 100 from a 10% rise = 100 × (1 − 1.10 ^ elasticity)
 
@@ -398,22 +410,28 @@ An elasticity of −0.875 gives 8, the same number as in section 5.3. Low and hi
 - highest price at least 5% above the lowest
 - the whole confidence interval says "higher price, fewer customers"
 
-These cut-offs are my judgement, not a law. Step 8 tested them on 1,000 fake files each (hidden elasticity −1.2 unless it says otherwise):
+These cut-offs are my judgement, not a law. They were tested on 1,000 fake files each (5% noise and hidden elasticity −1.2 unless it says otherwise). "Held the truth" is how often the true answer was between low and high, among files where the estimate was used. "Wrongly used" is how often the app would use an estimate when price really has **no** effect:
 
-| Fake history | Estimate used | Within 0.2 of the truth | Truth inside low–high |
-|---|---|---|---|
-| 104 weeks, 5% noise | 100% | 99% | 96% |
-| 104 weeks, 10% noise | 100% | 81% | 96% |
-| 52 weeks, 3 prices 10% apart | 100% | 72% | 96% |
-| 52 weeks, 3 prices 5% apart | 90% | 41% | 96% |
-| 104 weeks, price has **no** effect | 2% | – | – |
-| 104 weeks, **seasons** of ±15% | 100% | 34% | **72%** |
-| 52 weeks, seasons of ±15%, 3 prices changed every 9 weeks | 80% | 21% | **79%** |
-| 52 weeks, seasons of ±15%, 3 prices held 18 weeks each | 56% | 5% | **19%** |
-| The same, but price has **no** effect: changed every 9 weeks | **11%** | – | – |
-| The same, but price has **no** effect: held 18 weeks each | **40%** | – | – |
+| Fake history | Estimate used | Within 0.2 of the truth | Held the truth | Wrongly used |
+|---|---|---|---|---|
+| No seasons, 104 weeks, 5 prices | 100% | 98% | 96% | 3% |
+| The same with 10% noise | 100% | 78% | 96% | – |
+| No seasons, 52 weeks, 3 prices changed every 9 weeks | 100% | 68% | 94% | – |
+| No seasons, 52 weeks, 3 prices 5% apart | 88% | 40% | 96% | – |
+| **Smooth** seasons of ±15%, 104 weeks, 5 prices | 100% | 98% | 96% | 3% |
+| Smooth, 52 weeks, changed every 9 weeks | 100% | 68% | 94% | 4% |
+| Smooth, 52 weeks, held 18 weeks (22, 20, 24) | 100% | 56% | 96% | 2% |
+| Smooth, 52 weeks, held 18 weeks, only rising | 89% | 44% | 97% | 3% |
+| Smooth, 104 weeks, held 18 weeks | 100% | 78% | 95% | 2% |
+| **Uneven** seasons, 104 weeks, 5 prices | 100% | 79% | **86%** | 6% |
+| Uneven, 52 weeks, changed every 9 weeks | 95% | 38% | **86%** | 12% |
+| Uneven, 52 weeks, held 18 weeks (22, 20, 24) | 79% | 30% | **95%** | 4% |
+| Uneven, 52 weeks, held 18 weeks, only rising | 53% | 10% | **71%** | 16% |
+| Uneven, 104 weeks, held 18 weeks | 99% | 44% | **87%** | 6% |
 
-So the shortest history allowed gives a rough answer, but its range is honest about that. Seasons are the real weak spot: the range looks more certain than it is. Step 9 confirmed this with separate trials (see below). Asking for 52 weeks instead of 26 helps when prices change often (a price with no effect is wrongly used 11 times in 100, down from 23), but does not fix it. If each price was held through a different season, one year of sales cannot tell price from season. The app says so beside the estimate.
+"Within 0.2" counts all files, used or not. Uneven seasons are a 10-week summer dip, a 4-week Ramadan-like dip that comes earlier each year, and a 3-week festive peak.
+
+Before the yearly waves were added, the range held the truth only about 1 time in 5 in the worst cases, even with two years of sales. Now it is about 95 in 100 with smooth seasons and 71 to 95 in 100 with uneven ones. **Real seasons may be messier than these made-up ones, so the warning stays.** The shortest history allowed still gives a rough answer.
 
 **Details settled when it was built (step 8, can be changed):**
 
@@ -422,22 +440,9 @@ So the shortest history allowed gives a rough answer, but its range is honest ab
 - The answers are rounded to one decimal, such as 10.8 customers lost per 100.
 - All three answers must still be the file's own for the price reaction to be called "From your data".
 
-**Always shown beside it:** "This is a pattern in your past sales. It does not prove that price caused the change. Ramadan, summer, holidays, promotions or a new competitor could also explain it." Weeks when the business was full also hide real demand, and the app mentions that. It also says that the range does not allow for seasons, and that in tests the true answer was outside it up to about 4 times in 5, even with two years of sales.
+**Always shown beside it:** "This is a pattern in your past sales. It does not prove that price caused the change. Ramadan, summer, holidays, promotions or a new competitor could also explain it." Weeks when the business was full also hide real demand, and the app mentions that. It also gives the test results above for smooth and uneven seasons, and says that real ones may be messier.
 
-**Step 9 trials** (600 fake files each, hidden elasticity −1.2, 5% noise, seasons of ±15% starting at a random point of the year). "Inside" is how often the true answer was in the low–high range, among files where the estimate was used:
-
-| Fake history | Inside now | Inside with two yearly waves added to the line |
-|---|---|---|
-| Smooth season, 52 weeks, 3 prices held 18 weeks (22, 20, 24) | 23% | 96% |
-| Smooth season, 52 weeks, 3 prices changed every 9 weeks | 42% | 97% |
-| Smooth season, 104 weeks, 3 prices held 18 weeks | 20% | 95% |
-| Uneven season (summer dip, moving Ramadan, festive peak), 52 weeks, held 18 weeks | 57% | 95% |
-| Uneven season, 52 weeks, prices only rising, held 18 weeks | 71% | 76% |
-| Uneven season, 104 weeks, held 18 weeks | 44% | 91% |
-
-The result depends a lot on the order of the prices, so other figures in this section can differ from these. Two years of data alone does not fix it. "Two yearly waves" is a possible change, **not built**: it waits for your decision.
-
-**Fake-data test:** I create 104 weeks of sales with a hidden elasticity of −1.2, prices from AED 20 to 24 and 5% random noise. The app must recover it **within 0.2**. In a trial of 1,000 fake files, 98.7% landed inside that margin. With noise doubled to 10%, only 79% did, so messy data really does give weaker answers.
+**Fake-data test:** I create 104 weeks of sales with a hidden elasticity of −1.2, prices from AED 20 to 24 and 5% random noise. The app must recover it **within 0.2**. In a trial of 1,000 fake files, 98% landed inside that margin. With noise doubled to 10%, only 78% did, so messy data really does give weaker answers.
 
 ---
 
@@ -497,6 +502,8 @@ Customers, revenue and margin are shown the same way: bad, typical and good.
 - 40–60% → "too close to call"
 - below 40% → "usually earned less"
 - a strategy identical to changing nothing → "Same as changing nothing" instead of any of the above
+- when a typical month loses money both with and without the change → "did better" and "did worse" replace "earned more" and "earned less"
+- true in every run → "all of the runs, with the ranges you gave"
 - never earned less, but earned more in fewer than 80% → "Never earned less than changing nothing; earned more in X of 100 runs."
 - the biggest unknown you can research = the customer answer or supplier cost that moves profit most (section 5.11)
 - chance of losing money above 20% → always shown as a risk, even if typical profit is higher
@@ -539,13 +546,14 @@ The app never says "you should" or "you will earn".
 ## 10. What the app will not do
 
 - Prove cause and effect, or promise a result.
+- Separate past price changes from busy and quiet months. In a sales file, those months already include them, so using them with the price reaction may count part of the effect twice.
 - Model several products at once. It uses one average price and one average cost.
 - Show month-by-month effects, seasons, one-off costs (such as new menus), corporate tax or loans.
 - Handle costs charged as a share of price, such as delivery-app commission, automatically. The owner can include them in cost per unit, but they will not rise with the price.
 
 **Two honest points about free hosting:**
 
-- **Uploads:** a file travels to Streamlit's servers and is held in memory while the page is in use. Our app will not save it. The screen will say this and ask owners to remove customer names first.
+- **Uploads:** a file travels to Streamlit's servers and is held in memory while the page is in use. Our app will not save it. Files can be up to 10 MB, so that one huge file cannot stop the site for everyone. The screen will say this and ask owners to remove customer names first.
 - **Sleeping:** free apps go to sleep when nobody visits. The first visitor may have to press a button and wait. Open the link yourself before an interview.
 
 ---

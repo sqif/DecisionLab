@@ -59,7 +59,7 @@ def test_no_break_even_sentence_when_the_formula_does_not_apply():
         (0.017, "about 2 in 100"),  # the plan's example: 85 of 5,000
         (0.8234, "about 82 in 100"),
         (0, "none of the runs"),
-        (1, "all of the runs"),
+        (1, "all of the runs, with the ranges you gave"),
         # Rounding must not turn "rarely" into "never", or "nearly" into "always".
         (0.0002, "fewer than 1 in 100"),
         (0.9998, "more than 99 in 100"),
@@ -76,8 +76,8 @@ def test_every_assumption_has_a_name_in_words():
 # ------------------------------------------------- step 6: comparing strategies
 
 
-def outcome(beats=0.5, loss=0.0, same=False, ever_less=True):
-    flat = Spread(1, 2, 3)
+def outcome(beats=0.5, loss=0.0, same=False, ever_less=True, profit=2):
+    flat = Spread(profit - 1, profit, profit + 1)
     return Outcome(
         strategy="Plan B",
         profit=flat,
@@ -89,6 +89,10 @@ def outcome(beats=0.5, loss=0.0, same=False, ever_less=True):
         same_as_nothing=same,
         ever_earns_less=ever_less,
     )
+
+
+def compared(change, typical_now=2):
+    return comparison_sentence(change, outcome(beats=None, profit=typical_now))
 
 
 @pytest.mark.parametrize(
@@ -105,11 +109,11 @@ def outcome(beats=0.5, loss=0.0, same=False, ever_less=True):
     ],
 )
 def test_the_comparison_follows_the_plan_rules(beats, words):
-    assert comparison_sentence(outcome(beats)) == words
+    assert compared(outcome(beats)) == words
 
 
 def test_a_strategy_that_changes_nothing_says_so():
-    assert comparison_sentence(outcome(0.0, same=True, ever_less=False)) == (
+    assert compared(outcome(0.0, same=True, ever_less=False)) == (
         "Plan B: Same as changing nothing."
     )
 
@@ -120,20 +124,20 @@ def test_a_strategy_that_changes_nothing_says_so():
 )
 def test_never_worse_but_often_equal(beats, how_often):
     # The owner's wording (decided after step 6).
-    assert comparison_sentence(outcome(beats, ever_less=False)) == (
+    assert compared(outcome(beats, ever_less=False)) == (
         "Plan B: Never earned less than changing nothing; "
         f"earned more in {how_often} of 100 runs."
     )
 
 
 def test_never_worse_and_usually_better_keeps_the_usual_wording():
-    assert comparison_sentence(outcome(0.9, ever_less=False)) == (
+    assert compared(outcome(0.9, ever_less=False)) == (
         "Plan B earned more than changing nothing in most runs (about 90 in 100)."
     )
 
 
 def test_change_nothing_has_no_comparison():
-    assert comparison_sentence(outcome(beats=None)) is None
+    assert compared(outcome(beats=None)) is None
 
 
 def test_a_risk_is_shown_only_above_20_in_100():
@@ -195,7 +199,7 @@ def test_every_researchable_assumption_has_wording():
 
 
 def test_losing_money_in_every_run_reads_properly():
-    assert risk_sentence(outcome(loss=1.0)) == "Risk: Plan B lost money in all of the runs."
+    assert risk_sentence(outcome(loss=1.0)) == "Risk: Plan B lost money in all of the runs, with the ranges you gave."
 
 
 def test_break_even_is_not_rounded_up_when_it_is_exact():
@@ -210,3 +214,23 @@ def test_a_tiny_break_even_does_not_read_as_zero():
     # Net price 20.02 less 7.70 is 12.32: 1 - 12.30 / 12.32 = 0.16 of every 100.
     tiny = Strategy("Tiny rise", price_change=0.1)
     assert "almost no customers (fewer than about 0.16 of every 100)" in sentence(tiny)
+
+
+@pytest.mark.parametrize(
+    "beats, ever_less, words",
+    [
+        (1, False, "Plan B did better than changing nothing in most runs (all of the runs, with the ranges you gave)."),
+        (0.7, True, "Plan B did better than changing nothing more often than not (about 70 in 100)."),
+        (0.5, True, "Plan B against changing nothing: too close to call. It did better in about 50 in 100 runs."),
+        (0.2, True, "Plan B usually did worse than changing nothing. It did better in about 20 in 100 runs."),
+        (0.3, False, "Plan B: Never did worse than changing nothing; did better in 30 of 100 runs."),
+    ],
+)
+def test_when_both_lose_money_nothing_is_said_to_earn_more(beats, ever_less, words):
+    change = outcome(beats, ever_less=ever_less, profit=-50)
+    assert compared(change, typical_now=-80) == words
+
+
+@pytest.mark.parametrize("change, now", [(50, -80), (-50, 80)])
+def test_earned_more_stays_when_only_one_loses_money(change, now):
+    assert "earned" in compared(outcome(0.5, profit=change), typical_now=now)

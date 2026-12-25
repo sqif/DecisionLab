@@ -2,7 +2,7 @@
 
 Read this first in every new chat. Then read only the parts of `PLAN.md` that the step needs.
 
-**Now:** step 2 is done except the live page, which waits for the owner's Streamlit sign-in (25 December 2026). Steps 3 to 9 are done. Step 9 left questions for the owner (below). Step 10 is next.
+**Now:** step 2 is done except the live page, which waits for the owner's Streamlit sign-in (25 December 2026). Steps 3 to 9 are done. Two small questions wait for the owner (below). Step 10 is next.
 
 ## Steps
 
@@ -16,7 +16,7 @@ Read this first in every new chat. Then read only the parts of `PLAN.md` that th
 | 6 | Charts and strategy comparison | Sonnet 5.6 | **Done** |
 | 7 | Sales file upload, checks, fake data | Sonnet 5.6 | **Done** |
 | 8 | Price response from sales data | Opus 5.6 | **Done** |
-| 9 | Review maths and claims, try to break it | Opus 5.6 | **Done, with open questions** |
+| 9 | Review maths and claims, try to break it | Opus 5.6 | **Done** |
 | 10 | Polish, deploy, README, learning guide, feedback form | Sonnet 5.6 | Next |
 
 ## Done in step 1
@@ -242,25 +242,39 @@ Rows with no readable date: the app cannot tell which month they belong to. It w
 - An extreme price reaction from a file could fill in 100, which the app then rejected.
 - The break-even sentence now says what it assumes.
 
-**The season problem is confirmed, and it is not only about one year.** The true answer was inside the range about 1 time in 5 in the worst cases, with one year of sales or two (PLAN.md section 6). The app only said the answer "can" lie outside; it now says how often, and not to rely on the range if sales are seasonal.
+**The season problem is confirmed, and it is not only about one year.** The true answer was inside the range about 1 time in 5 in the worst cases, with one year of sales or two (PLAN.md section 6). Fixed after the owner's decision, below.
 
 - Checked: all 418 tests pass, 33 of them new.
 - Looked at in a browser at laptop and phone width, dark theme, including an Excel file for the first time.
 
-**The brief, item by item.** Rules: all met, apart from the weak spots in the questions below. "Done" list: calculations, repeatable results: met. Still to do: live link, learning guide, real owner, final report.
+**The brief, item by item.** Rules: all met, apart from the weak spots listed below. "Done" list: calculations, repeatable results: met. Still to do: live link, learning guide, real owner, final report.
 
-**Not tested:** a real phone, the light theme (this step), the live website, several people using it at once, files near the 200 MB upload limit, real sales data.
+**Not tested:** a real phone, the light theme (this step), the live website, several people using it at once, files near the upload limit, real sales data.
+
+## Decided by the owner after step 9 (recorded in PLAN.md section 1, all built with tests)
+
+1. Seasons: two smooth yearly waves in the price estimate. The warning stays, with the test results. In tests the range now holds the truth about 95 times in 100 with smooth seasons and 71 to 95 with uneven ones (it was about 20 in the worst cases). The hidden price response in the fake file is still found within 0.2.
+2. Upload limit: 10 MB.
+3. American (month-first) dates stop the file, with a message.
+4. A gap of 7 days or more with no rows gets a warning naming the dates.
+5. "All of the runs, with the ranges you gave".
+6. "Did better than changing nothing" when both options lose money.
+7. Possible double counting in quiet and busy months is listed as a limit.
+
+- Checked: all 439 tests pass, 21 of them new.
+- Looked at in a browser: the American and gap messages (laptop and phone width, dark theme). The 10 MB limit was checked in the settings only, not with a big file.
+
+Small choices made here (can be changed):
+
+- "Both lose money" means a typical month is below zero with and without the change.
+- A file counts as American when more dates can only be month first than are certain some other way, so one mistyped date does not stop a file.
+- A file with one row a month always gets the gap warning. One row a week does not.
 
 ## Questions for the owner
 
-1. **Seasons.** Suggested: add two smooth yearly waves to the price line, and keep the warning. In trials the true answer was then inside the range 76 to 97 times in 100. Real seasons may be less tidy. Other choices: ask "do your sales change a lot with the seasons?" and ignore the estimate if yes; make the range about 5 times wider (honest but nearly useless); or leave it with the new wording.
-2. **Upload limit.** 200 MB is allowed now, and one huge file could stop the free website for everyone. Suggested: 10 MB.
-3. **American dates.** A month-first file loses every day after the 12th, and the rest are read as the wrong month. Suggested: stop and say so when many dates only make sense month first.
-4. **Missing days.** Closed days with no row, or one very old mistyped date, are not noticed. Suggested: a warning naming any gap of 7 days or more.
-5. **"All of the runs"** sounds very sure when ranges are narrow. Suggested: add "with the ranges you gave".
-6. **"Earned more" when both lose money.** Suggested: "did better than changing nothing".
-7. **Quiet and busy months from a file** already include past price changes, so using them with the price reaction may count part of it twice. Suggested: say so in the limits, and change nothing else.
+1. **Weeks around a gap.** In 60 made-up files, a 10-day gap left the estimate good (within 0.2, truth inside the range) in only 37. Skipping the weeks around the gap gave 59, the same as with no gap. Suggested: skip weeks that touch a gap of 7 days or more, as already done for weeks that lost rows.
+2. **"None of the runs"** sounds as certain as "all of the runs" did. Suggested: add "with the ranges you gave" there too.
 
 ## Next: step 10 (new chat, Sonnet 5.6)
 
-Polish, deploy, README, learning guide, owner feedback form. First settle the questions above.
+Polish, deploy, README, learning guide, owner feedback form.

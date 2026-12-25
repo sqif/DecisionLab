@@ -2,7 +2,7 @@
 
 from dataclasses import replace
 
-from decisionlab.assumptions import assumption_rows, working_rows
+from decisionlab.assumptions import LIMITS, assumption_rows, working_rows
 from decisionlab.engine import CUT, MATCH, Strategy
 from tests.demo_cafe import ANSWERS, CAFE, OUTSIDE, STRATEGIES
 
@@ -78,3 +78,7 @@ def test_a_strategy_called_today_does_not_clash_with_today():
     strategies = [Strategy("Change nothing"), Strategy("Today", price_change=5)]
     columns, _ = working_rows(CAFE, OUTSIDE, ANSWERS, strategies)
     assert columns == ["Today", "Change nothing", "Today (strategy)"]
+
+
+def test_the_limits_mention_counting_past_price_changes_twice():
+    assert "partly counted twice" in " ".join(LIMITS.split())

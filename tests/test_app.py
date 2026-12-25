@@ -1,5 +1,6 @@
 """The page itself: what it opens with, what it asks and what it rejects."""
 
+import tomllib
 from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
@@ -478,3 +479,28 @@ def test_a_new_file_asks_the_vat_question_again():
 
 def test_break_even_says_what_it_assumes():
     assert "your likely supplier cost" in words_on(results_tab(open_app()))
+
+
+# ------------------------------------------------- after step 9: owner's decisions
+
+
+def test_the_upload_limit_is_10_mb():
+    settings = tomllib.loads((APP.parent / ".streamlit/config.toml").read_text("utf-8"))
+    assert settings["server"]["maxUploadSize"] == 10
+
+
+def test_when_everything_loses_money_the_page_says_did_better():
+    app = open_app()
+    set_number(app, "fixed_costs", 50000.0)
+    tab = results_tab(app)
+    assert "Raise prices 10% did better than changing nothing" in words_on(tab)
+    assert "earned more" not in words_on(tab)
+    assert tab.table[1].value.columns[1] == "Doing better than changing nothing"
+
+
+def test_long_gaps_are_named_and_a_long_list_is_cut_short():
+    lines = [f"2026-0{month}-01,10,21" for month in range(1, 7)]
+    app = upload(open_app(), data="\n".join(["date,units,price", *lines]).encode())
+    words = words_on(app.tabs[0])
+    assert "2 Jan 2026 to 31 Jan 2026 (30 days)" in words
+    assert "and 2 more" in words

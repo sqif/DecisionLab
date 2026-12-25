@@ -1,2 +1,6 @@
 [browser]
 gatherUsageStats = false
+
+[server]
+# In MB. A huge file could use up the free website's memory for everyone.
+maxUploadSize = 10

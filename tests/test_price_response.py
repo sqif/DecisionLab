@@ -1,6 +1,7 @@
 """Price response from sales data (PLAN.md section 6). All data is made up."""
 
 import math
+import random
 import statistics
 
 import numpy as np
@@ -76,17 +77,24 @@ def test_without_luck_the_answer_is_exact():
 
 
 def test_the_line_and_its_interval_match_another_method():
-    # numpy fits start, price and trend together, instead of in two stages.
+    # One table with every part of the line at once, instead of in two stages.
     weeks = read_sales("fake.csv", to_csv(fake_sales()).encode()).weeks
-    table = np.array([[1, math.log(w.price), w.number] for w in weeks])
+    year = 2 * math.pi * 7 / 365.25
+    table = np.array(
+        [
+            [1, math.log(w.price), w.number]
+            + [wave(n * year * w.number) for n in (1, 2) for wave in (math.sin, math.cos)]
+            for w in weeks
+        ]
+    )
     sales = np.log([w.units for w in weeks])
     parts, misses = np.linalg.lstsq(table, sales, rcond=None)[:2]
-    error = math.sqrt(misses[0] / 101 * np.linalg.inv(table.T @ table)[1, 1])
+    error = math.sqrt(misses[0] / 97 * np.linalg.inv(table.T @ table)[1, 1])
     fit = fit_line(weeks)
     assert fit.elasticity == pytest.approx(parts[1])
-    # 1.98373 is Student's t for 95% and 104 - 3 = 101, from printed tables.
-    assert fit.lowest == pytest.approx(parts[1] - 1.98373 * error, abs=1e-5)
-    assert fit.highest == pytest.approx(parts[1] + 1.98373 * error, abs=1e-5)
+    # 1.98472 is Student's t for 95% and 104 - 7 = 97, from printed tables.
+    assert fit.lowest == pytest.approx(parts[1] - 1.98472 * error, abs=1e-5)
+    assert fit.highest == pytest.approx(parts[1] + 1.98472 * error, abs=1e-5)
 
 
 # ------------------------------------------------- the plain-word answer
@@ -177,7 +185,38 @@ def test_an_extreme_answer_stays_below_100():
 
 
 def test_the_note_is_open_about_seasons():
-    # Tests with made-up seasons: the truth was outside about 4 times in 5.
-    assert "does not allow for seasons" in NOT_PROOF
-    assert "4 times in 5" in NOT_PROOF
-    assert "two years" in NOT_PROOF
+    assert "smooth yearly seasons" in NOT_PROOF
+    assert "only 71 to 95 times in 100" in NOT_PROOF
+    assert "Real seasons may be messier" in NOT_PROOF
+
+
+def seasonal(prices, each, start, noise=0.0, luck=None):
+    """Weeks whose sales swing 15% over the year. start: where in the year (0-1)."""
+    weeks = weeks_at(*prices, each=each, elasticity=ELASTICITY)
+    return [
+        SalesWeek(
+            w.number,
+            w.units
+            * (1 + 0.15 * math.sin(2 * math.pi * (w.number * 7 / 365.25 + start)))
+            * math.exp(luck.gauss(0, noise) if luck else 0),
+            w.price,
+        )
+        for w in weeks
+    ]
+
+
+def test_a_smooth_season_is_not_mistaken_for_a_price_effect():
+    # Each price is held through a different season. Before the yearly waves
+    # were added, this gave answers up to 1 away from the truth.
+    for start in (0, 0.25, 0.5, 0.75):
+        fit = fit_line(seasonal((22, 20, 24), 18, start))
+        assert fit.elasticity == pytest.approx(ELASTICITY, abs=0.1)
+
+
+def test_the_range_nearly_always_holds_the_truth_with_smooth_seasons():
+    # It was about 1 time in 5 before the yearly waves. Trials now give 96%.
+    luck = random.Random(9)
+    fits = [
+        fit_line(seasonal((22, 20, 24), 18, luck.random(), 0.05, luck)) for _ in range(200)
+    ]
+    assert sum(fit.lowest <= ELASTICITY <= fit.highest for fit in fits) >= 180

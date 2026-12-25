@@ -21,7 +21,7 @@ def in_100(share):
     if share == 0:
         return "none of the runs"
     if share == 1:
-        return "all of the runs"
+        return "all of the runs, with the ranges you gave"
     if share < 0.01:
         return "fewer than 1 in 100"
     if share > 0.99:
@@ -87,9 +87,16 @@ RESEARCHABLE = {
 SAME = "Same as changing nothing"
 
 
-def comparison_sentence(outcome):
+def both_lose(outcome, nothing):
+    """Whether a typical month loses money both with and without the change."""
+    return outcome.profit.typical < 0 and nothing.profit.typical < 0
+
+
+def comparison_sentence(outcome, nothing):
     """PLAN.md section 8: how a strategy did against "Change nothing".
 
+    nothing is the Outcome of "Change nothing". When both lose money, "earned
+    more" would sound like a profit, so the words change to "did better".
     None for "Change nothing" itself.
     """
     share = outcome.chance_of_beating_nothing
@@ -97,28 +104,31 @@ def comparison_sentence(outcome):
         return None
     if outcome.same_as_nothing:
         return f"{outcome.strategy}: {SAME}."
+    more, less = "earned more", "earned less"
+    if both_lose(outcome, nothing):
+        more, less = "did better", "did worse"
     if not outcome.ever_earns_less and share < 0.8:
         # Never worse, but often exactly equal: not "usually earned less".
         return (
-            f"{outcome.strategy}: Never earned less than changing nothing; "
-            f"earned more in {_out_of_100(share)} of 100 runs."
+            f"{outcome.strategy}: Never {less} than changing nothing; "
+            f"{more} in {_out_of_100(share)} of 100 runs."
         )
 
     name, how_often = outcome.strategy, in_100(share)
     if share >= 0.8:
-        return f"{name} earned more than changing nothing in most runs ({how_often})."
+        return f"{name} {more} than changing nothing in most runs ({how_often})."
     if share >= 0.6:
         return (
-            f"{name} earned more than changing nothing more often than not "
+            f"{name} {more} than changing nothing more often than not "
             f"({how_often})."
         )
     how_often = _in_runs(share)
     if share >= 0.4:
         return (
-            f"{name} against changing nothing: too close to call. It earned more "
+            f"{name} against changing nothing: too close to call. It {more} "
             f"in {how_often}."
         )
-    return f"{name} usually earned less than changing nothing. It earned more in {how_often}."
+    return f"{name} usually {less} than changing nothing. It {more} in {how_often}."
 
 
 def risk_sentence(outcome):

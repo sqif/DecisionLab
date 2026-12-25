@@ -3,6 +3,7 @@
 The line that best fits the weeks in a sales file:
 
     ln(units) = start + elasticity x ln(price) + trend x week number
+                + two smooth yearly waves
 
 It is a pattern in past sales. It does not prove that price caused it.
 """
@@ -11,11 +12,16 @@ import math
 import statistics
 from dataclasses import dataclass
 
+import numpy as np
+
 # The history must pass all of these, or the owner's own estimate is used.
 WEEKS_NEEDED = 52  # a whole year, so that every season is in it
 LEVELS_NEEDED = 3
 WEEKS_AT_A_LEVEL = 4  # in a row
 PRICE_SPREAD_NEEDED = 5  # %, highest level above the lowest
+
+YEARLY_WAVES = 2
+WEEKS_IN_A_YEAR = 365.25 / 7
 
 # Weekly average prices this close (in %) count as the same price level.
 SAME_LEVEL = 1
@@ -24,10 +30,10 @@ NOT_PROOF = (
     "This is a pattern in your past sales. It does not prove that price caused "
     "the change. Ramadan, summer, holidays, promotions or a new competitor could "
     "also explain it. Weeks when you were full hide how many more people wanted "
-    "to buy. The range covers ordinary week-to-week luck. It does not allow for "
-    "seasons. If your sales rise and fall with the seasons, do not rely on it: in "
-    "tests with made-up seasonal sales the true answer was outside the range up "
-    "to about 4 times in 5, even with two years of sales."
+    "to buy. The app allows for smooth yearly seasons. In tests with made-up sales "
+    "the range held the true answer about 95 times in 100 when seasons were "
+    "smooth, but only 71 to 95 times in 100 when they were uneven, with a summer "
+    "dip and a moving Ramadan. Real seasons may be messier still."
 )
 
 
@@ -76,32 +82,43 @@ def _t_for_95(freedom):
     )
 
 
-def _without_trend(week_numbers, values):
-    """What is left of values after taking out a straight line over time."""
-    line = statistics.linear_regression(week_numbers, values)
-    return [
-        value - (line.intercept + line.slope * week)
-        for week, value in zip(week_numbers, values)
-    ]
+def _other_parts(week_numbers):
+    """Everything on the line except price: start, trend and two yearly waves.
+
+    A wave needs a sine and a cosine, so that its peak can fall in any week.
+    The second wave goes round twice a year, for seasons that are not even.
+    """
+    weeks = np.array(week_numbers, dtype=float)
+    parts = [np.ones(len(weeks)), weeks]
+    for times_a_year in range(1, YEARLY_WAVES + 1):
+        angle = 2 * math.pi * times_a_year * weeks / WEEKS_IN_A_YEAR
+        parts += [np.sin(angle), np.cos(angle)]
+    return np.column_stack(parts)
 
 
 def fit_line(weeks):
-    """The best-fitting line, or None if price and time cannot be told apart.
+    """The best-fitting line, or None if price cannot be told apart from time.
 
-    Taking the trend out of both price and sales first, then comparing what is
-    left, gives exactly the same elasticity as fitting all three parts at once.
+    Taking the trend and the waves out of both price and sales first, then
+    comparing what is left, gives exactly the same elasticity as fitting all the
+    parts at once.
     """
-    numbers = [week.number for week in weeks]
-    price = _without_trend(numbers, [math.log(week.price) for week in weeks])
-    units = _without_trend(numbers, [math.log(week.units) for week in weeks])
-
-    price_movement = sum(p * p for p in price)
-    freedom = len(weeks) - 3  # three things are estimated: start, price, trend
-    if freedom < 1 or price_movement < 1e-9:
+    others = _other_parts([week.number for week in weeks])
+    freedom = len(weeks) - others.shape[1] - 1  # one more for the price
+    if freedom < 1:
         return None
-    elasticity = sum(p * u for p, u in zip(price, units)) / price_movement
-    misses = sum((u - elasticity * p) ** 2 for p, u in zip(price, units))
-    standard_error = math.sqrt(misses / freedom / price_movement)
+
+    def left_over(values):
+        return values - others @ np.linalg.lstsq(others, values, rcond=None)[0]
+
+    price = left_over(np.log([week.price for week in weeks]))
+    units = left_over(np.log([week.units for week in weeks]))
+    price_movement = float(price @ price)
+    if price_movement < 1e-9:
+        return None
+    elasticity = float(price @ units) / price_movement
+    misses = units - elasticity * price
+    standard_error = math.sqrt(float(misses @ misses) / freedom / price_movement)
     reach = _t_for_95(freedom) * standard_error
     return Fit(elasticity, elasticity - reach, elasticity + reach)
 
@@ -155,7 +172,7 @@ def estimate(weeks):
         if fit is None:
             reasons.append(
                 "the price moved so steadily over time that its effect cannot be "
-                "told apart from general growth or decline"
+                "told apart from general growth, decline or the seasons"
             )
         elif fit.highest >= 0:
             reasons.append(

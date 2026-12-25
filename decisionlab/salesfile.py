@@ -22,6 +22,7 @@ from decisionlab.engine import net_price
 from decisionlab.price_response import SalesWeek
 
 MONTHS_FOR_QUIET_AND_BUSY = 6
+GAP_DAYS = 7  # this many days in a row with no row at all is worth a warning
 
 # Dates written in numbers are read day first: "05/06/2026" is 5 June.
 DATE_FORMATS = (
@@ -76,6 +77,7 @@ class SalesReport:
     months: tuple = ()
     months_missing_rows: list = field(default_factory=list)
     unknown_day: int = 0  # rows left out that could belong to any month
+    gaps: tuple = ()  # (first day, last day) of each long stretch with no rows
     repeats_kept: int = 0  # identical rows, kept as there is no receipt number
     weeks: tuple = ()  # full weeks that lost no rows, for the price response
     price_low: float | None = None  # as written in the file, VAT and all
@@ -204,6 +206,37 @@ def _number(cell):
     return value if math.isfinite(value) else None
 
 
+def _looks_month_first(cells):
+    """Whether more dates make sense only month first than only day first.
+
+    01/13/2026 can only be month first. 01/05/2026 could be either, so it does
+    not count. Every other readable date is certain.
+    """
+    month_first = certain = 0
+    for cell in cells:
+        if isinstance(cell, str):
+            parts = re.match(r"\s*(\d{1,2})([/.-])(\d{1,2})\2(\d{4}|\d{2})(?!\d)", cell)
+            if parts:
+                first, second = int(parts[1]), int(parts[3])
+                if first <= 12 < second <= 31:
+                    month_first += 1
+                    continue
+                if first <= 12 and second <= 12:
+                    continue
+        certain += _date(cell) is not None
+    return month_first > certain
+
+
+def _gaps(days):
+    """Stretches of 7 days or more between the first and last day with no rows."""
+    days = sorted(set(days))
+    return tuple(
+        (before + timedelta(1), after - timedelta(1))
+        for before, after in zip(days, days[1:])
+        if (after - before).days > GAP_DAYS
+    )
+
+
 def _in_future(day):
     """Past sales cannot be. One day of room, as the app may run elsewhere."""
     return day > date.today() + timedelta(1)
@@ -324,6 +357,15 @@ def read_sales(filename, data):
     if len(table) == 1:
         return SalesReport("This file has column names but no rows.")
 
+    where = columns["date"]
+    if _looks_month_first(row[where] for row in table[1:] if where < len(row)):
+        return SalesReport(
+            "The dates in this file look American, with the month first, such as "
+            "01/13/2026. This app reads the day first, so it would put many sales in "
+            "the wrong month. Please write the dates like 13/01/2026 or 2026-01-13 "
+            "and upload the file again."
+        )
+
     used, left_out, seen, lost_days = [], {}, set(), []
     unknown_day = repeats_kept = 0
     for row in table[1:]:
@@ -366,6 +408,7 @@ def read_sales(filename, data):
         months=months,
         months_missing_rows=[month.name for month in months if month.lost_rows],
         weeks=_weeks(used, lost_days),
+        gaps=_gaps([day for day, _, _ in used] + lost_days),
         price_low=min(prices, default=None),
         price_high=max(prices, default=None),
         **counts,

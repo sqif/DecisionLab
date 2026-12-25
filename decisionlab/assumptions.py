@@ -187,8 +187,8 @@ stay at likely. The bigger the move in profit, the higher it ranks.
 per unit ÷ new profit per unit.
 
 **11. Price response from a sales file.** The app adds up sales by week and finds the line
-that best fits ln(units) = start + elasticity × ln(price) + trend × week number. Customers
-lost per 100 from a 10% rise = 100 × (1 − 1.10 ^ elasticity). Low and high come from the 95%
+that best fits ln(units) = start + elasticity × ln(price) + trend × week number +
+two smooth yearly waves, which stand for the seasons. Customers lost per 100 from a 10% rise = 100 × (1 − 1.10 ^ elasticity). Low and high come from the 95%
 confidence interval. It is used only with at least 52 full weeks, at least 3 prices that each
 lasted 4 weeks in a row, a highest price at least 5% above the lowest, and a whole interval
 that says "higher price, fewer customers".
@@ -199,9 +199,12 @@ LIMITS = """
 - One average price and one average cost stand for everything you sell.
 - Each result is a month after customers have got used to the change, not the first week.
 - Your answer about a price rise is also used for price cuts. That is an assumption.
-- A pattern in past sales does not prove that price caused it. If seasons or events move
-  your sales a lot, the true reaction is often well outside the low and high from your file,
-  even with two years of sales.
+- A pattern in past sales does not prove that price caused it. The app
+  allows for smooth yearly seasons only. In tests with made-up sales, the low and high held
+  the true reaction about 95 times in 100 with smooth seasons, but only 71 to 95 times in 100
+  with uneven ones. Real seasons may be messier still.
+- Quiet and busy months from a sales file already include the effect of your past price
+  changes. Used together with a price reaction, that effect may be partly counted twice.
 - Each value is picked separately, so quiet months and competitor cuts are not linked.
 - More runs cannot fix a poor estimate.
 - No month-by-month seasons, one-off costs, corporate tax or loans.

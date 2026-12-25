@@ -20,6 +20,7 @@ from decisionlab.engine import CUT, HOLD, MATCH, at, today
 from decisionlab.explain import (
     ASSUMPTION_NAMES,
     SAME,
+    both_lose,
     break_even_sentence,
     comparison_sentence,
     in_100,
@@ -40,6 +41,7 @@ from decisionlab.form import (
     undo_sales,
 )
 from decisionlab.salesfile import (
+    GAP_DAYS,
     MONTHS_FOR_QUIET_AND_BUSY,
     price_range,
     read_sales,
@@ -109,6 +111,25 @@ def month_use(month):
     return "Yes, but rows were left out" if month.lost_rows else "Yes"
 
 
+def day_words(day):
+    return f"{day.day} {day:%b %Y}"
+
+
+def gap_warning(gaps):
+    shown = "; ".join(
+        f"{day_words(first)} to {day_words(last)} ({(last - first).days + 1:,} days)"
+        for first, last in gaps[:3]
+    )
+    if len(gaps) > 3:
+        shown += f"; and {len(gaps) - 3:,} more"
+    return (
+        f"Your file has no rows for {GAP_DAYS} days or more in a row: {shown}. If you "
+        "sold something then, add it and upload the file again. If you were closed, "
+        "those weeks and months look quieter than usual. A mistyped date can also "
+        "cause this."
+    )
+
+
 def sales_file_section():
     st.subheader("Sales file (optional)")
     st.file_uploader(
@@ -149,6 +170,8 @@ def sales_file_section():
             "cannot tell which month they belong to, so a month's total may be too "
             "low."
         )
+    if report.gaps:
+        st.warning(gap_warning(report.gaps))
     if report.repeats_kept:
         st.warning(
             f"Rows identical to an earlier row: {report.repeats_kept:,}. There is "
@@ -422,7 +445,7 @@ def results_tab(business, outside, answers, strategies):
         if risk:
             st.warning(risk)
     for outcome in worded:
-        sentence = comparison_sentence(outcome)
+        sentence = comparison_sentence(outcome, outcomes[0])
         if sentence:
             st.write(sentence)
     for name, rows in zip(names, moves):
@@ -476,6 +499,8 @@ def results_tab(business, outside, answers, strategies):
     )
 
     st.subheader("Chances")
+    any_both_lose = any(both_lose(outcome, outcomes[0]) for outcome in outcomes[1:])
+    better = "Doing better" if any_both_lose else "Earning more"
     st.table(
         pd.DataFrame(
             [
@@ -483,7 +508,7 @@ def results_tab(business, outside, answers, strategies):
                 for outcome in outcomes
             ],
             index=names,
-            columns=["Losing money", "Earning more than changing nothing"],
+            columns=["Losing money", f"{better} than changing nothing"],
         )
     )
 

@@ -401,3 +401,47 @@ def test_a_unicode_text_file_from_excel_is_read():
 def test_a_strange_letter_in_a_note_does_not_stop_the_file():
     data = b"date,units sold,price,note\n2026-01-05,10,21,\x81\x8d"
     assert read_sales("a.csv", data).rows_used == 1
+
+
+# ------------------------------------------------- after step 9: owner's decisions
+
+
+def test_american_dates_stop_the_file():
+    days = [date(2026, 1, 1) + timedelta(n) for n in range(60)]
+    report = read(*[f"{day:%m/%d/%Y},10,21" for day in days])
+    assert "month first" in report.problem
+    assert suggestions(report) == {}
+
+
+def test_american_dates_with_times_stop_the_file_too():
+    assert "month first" in read("1/13/26 09:30,10,21", "1/14/26 09:30,10,21").problem
+
+
+def test_one_mistyped_date_does_not_make_a_file_american():
+    days = [date(2026, 1, 1) + timedelta(n) for n in range(60)]
+    report = read(*[f"{day:%d/%m/%Y},10,21" for day in days], "02/28/2026,10,21")
+    assert report.problem is None
+    assert report.left_out == {"unreadable date": 1}
+
+
+def test_dates_that_could_be_either_are_read_day_first():
+    assert read("05/06/2026,10,21", "06/06/2026,10,21").months[0].name == "June 2026"
+
+
+def test_seven_days_with_no_rows_is_a_gap_and_six_is_not():
+    # 6 to 12 January is 7 days; 14 to 19 January is 6.
+    report = read("2026-01-05,1,21", "2026-01-13,1,21", "2026-01-20,1,21")
+    assert report.gaps == ((date(2026, 1, 6), date(2026, 1, 12)),)
+
+
+def test_one_row_a_week_has_no_gaps():
+    assert read(*[f"{date(2026, 1, 5) + timedelta(7 * n)},1,21" for n in range(9)]).gaps == ()
+
+
+def test_a_row_left_out_is_not_a_missing_day():
+    assert read("2026-01-05,1,21", "2026-01-09,,21", "2026-01-13,1,21").gaps == ()
+
+
+def test_a_very_old_mistyped_date_shows_up_as_a_gap():
+    report = read("1926-01-04,1,21", "2026-01-05,1,21")
+    assert report.gaps == ((date(1926, 1, 5), date(2026, 1, 4)),)
