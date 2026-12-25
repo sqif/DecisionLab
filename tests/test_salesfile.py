@@ -123,8 +123,26 @@ def test_dates_that_can_only_mean_one_day_are_read(text):
     assert [month.name for month in report.months] == ["January 2026"]
 
 
-@pytest.mark.parametrize("text", ["05/06/2026", "31/01/2026", "1-2-26", "46053", "soon"])
-def test_dates_that_could_be_read_two_ways_are_left_out(text):
+@pytest.mark.parametrize(
+    "text",
+    [
+        "05/06/2026",
+        "5/6/2026",
+        "05-06-2026",
+        "05.06.2026",
+        "05/06/26",
+        "05/06/2026 14:30",
+        "05/06/2026 14:30:00",
+    ],
+)
+def test_dates_in_numbers_are_read_day_first(text):
+    # The owner's decision: 05/06/2026 is 5 June, not 6 May.
+    report = read(f"{text},10,21")
+    assert [month.name for month in report.months] == ["June 2026"]
+
+
+@pytest.mark.parametrize("text", ["06/25/2026", "30/02/2026", "46053", "soon"])
+def test_dates_that_are_not_real_days_are_left_out(text):
     report = read(f"{text},10,21", "2026-01-05,10,21")
     assert report.rows_used == 1
     assert report.left_out == {"unreadable date": 1}

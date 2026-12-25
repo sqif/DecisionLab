@@ -180,7 +180,7 @@ Demo café results now: change nothing 1,766 / 5,595 / 10,012; raise prices 10% 
 ## Small choices made in step 7 (can be changed)
 
 - Columns are found by name: date, units sold (or units), price or revenue. Capitals, underscores and "(AED)" do not matter.
-- Read dates: 2026-01-31, 2026/01/31, 31 Jan 2026, 31-Jan-26 and real Excel dates.
+- Read dates: 31/01/2026 (day first, decided by the owner; also with - or . and two-digit years), 2026-01-31, 31 Jan 2026 and real Excel dates.
 - A full month is one the file starts on or before and ends on or after. A month with no rows is not counted.
 - Free or zero-sale rows do not count towards the price range.
 - Only .xlsx for Excel, not the old .xls, and only the first sheet.
@@ -191,9 +191,8 @@ Demo café results now: change nothing 1,766 / 5,595 / 10,012; raise prices 10% 
 
 ## Questions for the owner (nothing decided, current behaviour in brackets)
 
-1. **Dates like 05/06/2026.** Should the app read them day first, as usual in Dubai? (Left out and counted as "unreadable date".)
-2. **A month that lost rows** has a total that may be too low. Still use it? (Used, with a warning naming the month.)
-3. **Repeated rows.** The plan leaves out identical rows. In a file with one row per sale and no receipt number, real sales look identical and would be lost. (Left out and counted.)
+1. **A month that lost rows** has a total that may be too low. Still use it? (Used, with a warning naming the month.)
+2. **Repeated rows.** The plan leaves out identical rows. In a file with one row per sale and no receipt number, real sales look identical and would be lost. (Left out and counted.)
 
 ## Next: step 8 (new chat, Opus 5.6)
 

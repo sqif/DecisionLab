@@ -94,7 +94,7 @@ def sales_file_section():
     st.caption(
         "Please remove customer names first. The file is sent to the computer "
         "that runs this app and read in its memory. It is not saved. Write dates "
-        "like 2026-01-31 or 31 Jan 2026. Only the first sheet of an Excel file is read."
+        "like 31/01/2026 (day first), 2026-01-31 or 31 Jan 2026. Only the first sheet of an Excel file is read."
     )
     report = st.session_state.get("sales")
     if report is None:

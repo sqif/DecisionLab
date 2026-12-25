@@ -19,7 +19,7 @@ from decisionlab.engine import net_price
 
 MONTHS_FOR_QUIET_AND_BUSY = 6
 
-# Only dates that can mean one day. "05/06/2026" could be 5 June or 6 May.
+# Dates written in numbers are read day first: "05/06/2026" is 5 June.
 DATE_FORMATS = (
     "%Y-%m-%d",
     "%Y-%m-%d %H:%M",
@@ -30,6 +30,11 @@ DATE_FORMATS = (
     "%d-%b-%Y",
     "%d %B %Y",
     "%d-%b-%y",
+) + tuple(
+    f"%d{mark}%m{mark}{year}{time}"
+    for mark in "/-."
+    for year in ("%Y", "%y")
+    for time in ("", " %H:%M", " %H:%M:%S")
 )
 
 BAD_DATE = "unreadable date"

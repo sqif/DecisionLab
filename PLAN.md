@@ -362,7 +362,7 @@ In plain words: "How busy the month is matters most. After that, it is how many 
 
 **What it fills in:** normal month = the median (middle) full month; quiet and busy = the lowest and highest full months, if there are at least 6. These are labelled "From your data". The owner can overwrite them, and the label then changes to "Your estimate". Removing the file puts the earlier numbers back.
 
-**Details settled when it was built (step 7, can be changed):** CSV or .xlsx (first sheet only). Column names: date, units sold (or units), price or revenue. Dates that could mean two days, such as 05/06/2026, are left out. A full month is one the file starts on or before and ends on or after. A repeated row is one identical in every column.
+**Details settled when it was built (step 7, can be changed):** CSV or .xlsx (first sheet only). Column names: date, units sold (or units), price or revenue. Dates written in numbers are read day first, so 05/06/2026 is 5 June (your decision). A full month is one the file starts on or before and ends on or after. A repeated row is one identical in every column.
 
 ### Estimating price response
 

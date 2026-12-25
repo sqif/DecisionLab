@@ -50,7 +50,7 @@ if __name__ == "__main__":
 
     # The same data with one mistake of each kind, to see the messages.
     lines = good.splitlines()
-    lines[40] = lines[40].replace("2024-02-09", "09/02/2024")
+    lines[40] = lines[40].replace("2024-02-09", "30/02/2024")  # no such day
     lines[75] = ",".join([lines[75].split(",")[0], "", lines[75].split(",")[2]])
     lines[110] = ",".join([lines[110].split(",")[0], "closed", lines[110].split(",")[2]])
     lines[150] = ",".join([lines[150].split(",")[0], "-5", lines[150].split(",")[2]])
