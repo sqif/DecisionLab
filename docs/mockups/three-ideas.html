@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DECISIONLAB three scroll ideas</title>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f171e;--line:#34454f;--ink:#efe9da;--dim:#98a7ab;--red:#ef5b47;--gold:#d8bd83}
+*{margin:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:300 16px/1.45 Jost,"Century Gothic",sans-serif;padding-bottom:110px}
+h2,output{font-family:Marcellus,"Palatino Linotype",serif;font-weight:400}
+nav{position:fixed;top:0;left:0;right:0;z-index:3;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:8px;background:#0f171ee6}
+button{font:400 15px Jost,sans-serif;color:var(--ink);background:none;border:1px solid var(--line);padding:7px 14px;cursor:pointer}
+button.on{background:var(--gold);border-color:var(--gold);color:#14181c}
+:focus-visible{outline:2px solid #86b6cc;outline-offset:2px}
+section{height:520vh;position:relative}
+.view{position:sticky;top:0;height:100vh;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+.say{position:absolute;left:0;right:0;top:56px;text-align:center;padding:0 16px;pointer-events:none}
+.say h2{font-size:clamp(24px,4vw,38px)}.say p{color:var(--dim)}
+footer{position:fixed;bottom:0;left:0;right:0;z-index:3;background:#18222cf2;border-top:1px solid var(--line);padding:8px 16px;display:flex;gap:8px 28px;justify-content:center;flex-wrap:wrap;align-items:center}
+label{display:flex;gap:8px;align-items:center}input{width:120px;accent-color:var(--red)}output{min-width:46px}
+#result{width:100%;text-align:center;color:var(--dim)}
+</style></head><body>
+<nav><button data-go="river">1. Money river</button><button data-go="map">2. Business map</button><button data-go="tunnel">3. Time tunnel</button></nav>
+
+<section id="river"><div class="view"><canvas></canvas><div class="say"><h2></h2><p></p></div></div></section>
+<section id="map"><div class="view"><canvas></canvas><div class="say"><h2></h2><p></p></div></div></section>
+<section id="tunnel"><div class="view"><canvas></canvas><div class="say"><h2></h2><p></p></div></div></section>
+
+<footer><label>Price <input type="range" id="p" min="-10" max="20" value="0"><output></output></label>
+<label>Customers <input type="range" id="c" min="-30" max="30" value="0"><output></output></label>
+<label>Staff <input type="range" id="s" min="-2" max="2" value="0"><output></output></label>
+<div id="result" aria-live="polite"></div></footer>
+<script>
+const $=q=>document.querySelector(q),f=n=>Math.round(n).toLocaleString("en-US"),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
+const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let M;
+function model(){
+const p=+$("#p").value,c=+$("#c").value,s=+$("#s").value;
+const customers=Math.min(4000*(1+c/100)*(1-.8*p/100),4500*(1+.2*s)),sales=customers*20*(1+p/100);
+const costs=[["Cost of what you sell",customers*7.7],["Rent and bills",22000],["Staff",(5+s)*4000],["Marketing",2000]];
+const profit=sales-costs.reduce((t,x)=>t+x[1],0),spread=sales*.052;
+M={p,c,s,customers,sales,costs,profit,bad:profit-spread,good:profit+spread};
+["p","c","s"].forEach(id=>{const v=+$("#"+id).value;$("#"+id).nextElementSibling.textContent=(v>0?"+":"")+v+(id==="s"?"":"%")});
+$("#result").textContent="Example business, made-up numbers. Typical month AED "+f(profit)+" (bad "+f(M.bad)+", good "+f(M.good)+")."}
+["p","c","s"].forEach(id=>$("#"+id).oninput=()=>{model();pulse=1});
+function setup(id){const sec=$("#"+id),cv=sec.querySelector("canvas");return{sec,cv,x:cv.getContext("2d"),h2:sec.querySelector("h2"),sub:sec.querySelector("p")}}
+const R=setup("river"),N=setup("map"),T=setup("tunnel");
+function frame(o){const w=o.cv.clientWidth,h=o.cv.clientHeight,d=devicePixelRatio||1;if(o.cv.width!==Math.round(w*d)||o.cv.height!==Math.round(h*d)){o.cv.width=w*d;o.cv.height=h*d}o.x.setTransform(d,0,0,d,0,0);o.x.clearRect(0,0,w,h);return[w,h,o.x]}
+const prog=o=>{const r=o.sec.getBoundingClientRect();return{v:clamp(-r.top/(r.height-innerHeight)),seen:r.bottom>0&&r.top<innerHeight}};
+const say=(o,a,b)=>{if(o.h2.textContent!==a)o.h2.textContent=a;if(o.sub.textContent!==b)o.sub.textContent=b};
+function text(x,s,px,py,size=15,col="#efe9da",al="center"){x.fillStyle=col;x.font=size+"px "+(size>18?"Marcellus,serif":"Jost,sans-serif");x.textAlign=al;x.fillText(s,px,py)}
+const dots=Array.from({length:3600},(_,i)=>({o:(i*.61803)%1,q:(i*.7548)%1,j:(i*.5698)%1}));
+let time=0,pulse=0;
+
+/* 1. the money river */
+function river(v){
+const[w,h,x]=frame(R),mid=h*.47,thick=Math.min(h*.3,220),x0=w*.04,x1=w*.96;
+const gates=M.costs.map((c,i)=>({x:lerp(.2,.68,i/3)*w,share:c[1]/M.sales,name:c[0],amt:c[1],t:clamp((v-.08-i*.13)/.11)}));
+const front=clamp(.14+v*1.25)*(x1-x0)+x0,fan=clamp((v-.68)/.3),endX=w*.74;
+dots.forEach(d=>{const px=x0+((d.q+time*.05*(.8+d.j*.4))%1)*(x1-x0);if(px>front)return;
+let used=0,y=mid+(d.o-.5)*thick,col="#d8bd83",a=.9,leaving=false;
+for(const g of gates){const lo=used,hi=used+g.share;used=hi;if(g.t&&d.o>=1-hi&&d.o<1-lo&&px>g.x){const k=(px-g.x)/(w*.2);y+=k*k*h*.5*g.t;col="#ef5b47";a=clamp(1-k*.9);leaving=true;break}}
+if(!leaving&&fan&&px>endX){const k=(px-endX)/(x1-endX);y+=(d.j-.5+(d.j-.5)**3*3)*h*.34*k*fan;col=d.j<.04?"#ef5b47":"#93c98d"}
+if(px<w*.14)col="#86b6cc";x.globalAlpha=a;x.fillStyle=col;x.fillRect(px,y,2.8,2.8)});
+x.globalAlpha=1;
+text(x,f(M.customers)+" customers",x0,mid-thick/2-34,15,"#86b6cc","left");text(x,"AED "+f(M.sales),x0,mid-thick/2-10,22,"#efe9da","left");
+gates.forEach((g,i)=>{if(!g.t)return;x.globalAlpha=g.t;x.fillStyle="#34454f";x.fillRect(g.x,mid-thick/2-6,1,thick+12);
+const ly=mid+thick/2+32+(i%2)*40;text(x,g.name,g.x,ly,13,"#98a7ab");text(x,"− "+f(g.amt),g.x,ly+19,19,"#ef5b47");x.globalAlpha=1});
+if(v>.58){x.globalAlpha=clamp((v-.58)/.1);text(x,"Left over",x1,mid-thick/2-34,15,"#93c98d","right");text(x,"AED "+f(M.profit),x1,mid-thick/2-8,28,M.profit<0?"#ef5b47":"#93c98d","right");
+if(fan){text(x,"good "+f(M.good),x1,mid-thick/2+18,14,"#93c98d","right");text(x,"bad "+f(M.bad),x1,mid+thick/2,14,"#ef5b47","right")}x.globalAlpha=1}
+say(R,v<.08?"Your customers bring in the money":v<.6?"Every cost takes its share":v<.7?"What is left is your profit":"No month is certain",v<.7?"Scroll to follow it. Move a slider and watch the river change.":"The river splits into many possible months.")}
+
+/* 2. the business map */
+const nodes=[["Price",-420,-150],["Customers",-420,130],["Sales",-90,0],["Costs",230,170],["Staff",-120,250],["Profit",380,-60],["Marketing",-640,230]];
+const links=[[0,1],[0,2],[1,2],[6,1],[2,5],[3,5],[4,3],[4,1]];
+const stops=[[-40,30,.62,"Your business on one map","Everything is connected. Scroll to travel through it."],[-420,-150,1.5,"Start with your price","Raise it and watch the signal reach customers."],[-420,130,1.5,"Customers react","Fewer or more people change your sales."],[-120,250,1.4,"Staff cost money and serve people","Too few and customers give up."],[380,-60,1.6,"It all lands in profit","With a bad month and a good month beside it."]];
+function map(v){
+const[w,h,x]=frame(N),k=v*(stops.length-1),i=Math.min(stops.length-2,k|0),t=clamp((k-i-.2)/.6),e=t*t*(3-2*t),A=stops[i],B=stops[i+1];
+const cx=lerp(A[0],B[0],e),cy=lerp(A[1],B[1],e),z=lerp(A[2],B[2],e)*clamp(w/900,.5,1.1),P=(a,b)=>[w/2+(a-cx)*z,h*.52+(b-cy)*z];
+const val=["AED "+f(21*(1+M.p/100))+" average",f(M.customers)+" a month",f(M.sales),f(M.costs.reduce((s,c)=>s+c[1],0)),(5+M.s)+" people",f(M.profit),"AED 2,000"];
+links.forEach(([a,b],n)=>{const p=P(nodes[a][1],nodes[a][2]),q=P(nodes[b][1],nodes[b][2]);x.strokeStyle="#34454f";x.lineWidth=1.5*z;x.beginPath();x.moveTo(...p);x.lineTo(...q);x.stroke();
+for(let j=0;j<4;j++){const u=(time*(.25+pulse*.6)+j/4+n*.13)%1;x.fillStyle=pulse>.05?"#efe9da":"#d8bd83";x.beginPath();x.arc(lerp(p[0],q[0],u),lerp(p[1],q[1],u),(2.5+pulse*3)*z,0,7);x.fill()}});
+nodes.forEach(([name,a,b],n)=>{const[px,py]=P(a,b),r=(n===5?86:66)*z;x.fillStyle="#18222c";x.strokeStyle=n===5?(M.profit<0?"#ef5b47":"#93c98d"):"#d8bd83";x.lineWidth=1.5+pulse*3;x.beginPath();x.arc(px,py,r,0,7);x.fill();x.stroke();
+text(x,name,px,py-6*z,Math.max(11,17*z));text(x,val[n],px,py+18*z,Math.max(10,14*z),"#98a7ab");if(n===5)text(x,f(M.bad)+" to "+f(M.good),px,py+38*z,Math.max(10,13*z),"#98a7ab")});
+const s=stops[Math.round(k)];say(N,s[3],s[4])}
+
+/* 3. the time tunnel */
+const months="January February March April May June July August September October November December".split(" ");
+const season=[1.04,1.04,1.02,1,.95,.88,.86,.88,.97,1.02,1.07,1.1],events={2:["The fridge breaks",-3500],5:["Summer slows down",0],8:["A competitor opens",-2500],11:["Holiday rush",3000]};
+function tunnel(v){
+const[w,h,x]=frame(T),cx=w/2,cy=h*.52,z=v*12.2;let cash=15000;const list=months.map((m,i)=>{const net=M.profit+M.sales*(season[i]-1)*.6+((events[i]||[0,0])[1]);cash+=net;return{m,net,cash,ev:events[i]&&events[i][0]}});
+dots.slice(0,420).forEach(d=>{const depth=((d.q*14-z-time*.3)%14+14)%14+.3,ang=d.o*6.2832,r=Math.min(w,h)*(.55+d.j*.5)/depth;x.globalAlpha=clamp(1.3-depth/11);x.fillStyle="#86b6cc";x.fillRect(cx+Math.cos(ang)*r*1.4,cy+Math.sin(ang)*r,clamp(5/depth,1,5),clamp(5/depth,1,5))});
+for(let i=11;i>=0;i--){const depth=i-z+1.6;if(depth<.35||depth>7)continue;const s=1.6/depth,gw=Math.min(w*.7,520)*s,gh=Math.min(h*.45,320)*s,m=list[i];
+x.globalAlpha=clamp(1.25-depth/6)*clamp((depth-.35)/.6);x.strokeStyle=m.net<0?"#ef5b47":"#d8bd83";x.lineWidth=clamp(2*s,1,5);x.strokeRect(cx-gw/2,cy-gh/2,gw,gh);
+if(s>.35){text(x,m.m,cx,cy-gh/2+34*s,Math.max(12,28*s));if(depth<2.1)text(x,(m.net<0?"− ":"+ ")+f(Math.abs(m.net)),cx,cy+10*s,Math.max(14,52*s),m.net<0?"#ef5b47":"#93c98d");if(m.ev&&depth<2.1)text(x,m.ev,cx,cy+gh/2-22*s,Math.max(11,20*s),"#d8bd83")}}
+x.globalAlpha=1;const n=clamp(Math.floor(z+.5),0,11),c=v<.02?15000:list[n].cash;
+text(x,"Cash by "+(v<.02?"today":list[n].m),cx,h-150,14,"#98a7ab");text(x,"AED "+f(c),cx,h-122,26,c<0?"#ef5b47":"#efe9da");
+say(T,v>.97?"Your year, travelled":"Travel through your next year","Scroll forward. Surprises come towards you. One made-up year of many possible ones.")}
+
+function loop(){
+if(!calm)time+=1/60;pulse*=.96;
+for(const[o,draw]of[[R,river],[N,map],[T,tunnel]]){const s=prog(o);if(s.seen)draw(s.v)}
+document.querySelectorAll("nav button").forEach(b=>{const r=document.getElementById(b.dataset.go).getBoundingClientRect();b.classList.toggle("on",r.top<=innerHeight/2&&r.bottom>innerHeight/2)});
+requestAnimationFrame(loop)}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>$("#"+b.dataset.go).scrollIntoView({behavior:calm?"auto":"smooth"}));
+model();loop();
+</script></body></html>
