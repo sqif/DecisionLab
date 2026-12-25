@@ -191,7 +191,7 @@ Demo café results now: change nothing 1,766 / 5,595 / 10,012; raise prices 10% 
 ## Decided by the owner after step 7 (recorded in PLAN.md section 1)
 
 1. Dates like 05/06/2026 are read day first: 5 June. (Built and committed in the step 7 chat.)
-2. A month that lost rows is skipped, and its total is not used.
+2. A month that lost rows still counts, with a warning naming it. (First decided as "skip", changed after step 8.)
 3. Identical rows are removed only when they have a receipt number. Otherwise all are kept, with a warning.
 
 ## Done in step 8
@@ -211,11 +211,14 @@ Listed in PLAN.md section 6 under "Details settled when it was built (step 8)". 
 
 ## Decided by the owner after step 8 (recorded in PLAN.md section 1, built)
 
+- Months that lost rows are kept, with a warning naming them. This replaces the earlier decision to skip them.
 - Strong seasons: the app asks for at least 52 full weeks instead of 26, and keeps the warning. A file of exactly one calendar year can fall one week short.
 
 ## Questions for the owner (nothing decided, current behaviour in brackets)
 
-1. **Rows with no readable date** could belong to any month, so the app cannot tell which month to skip. Use the months anyway? (Used, with a warning.)
+1. **Weeks that lost rows.** The monthly numbers keep a month that lost rows, but the price estimate skips a week that lost rows, because a week that is too low could look like a reaction to price. Should weeks stay different? (Skipped.)
+
+Rows with no readable date: the app cannot tell which month they belong to. It warns and uses the months, in line with the decision to keep months that lost rows.
 
 ## For step 9 to look at
 

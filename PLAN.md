@@ -54,7 +54,7 @@ One more was decided: **where the project folder lives.** It was planned inside 
 | Question | Your decision | Where |
 |---|---|---|
 | Dates written like 05/06/2026 | Day first: 5 June | 6 |
-| A month that lost rows | Skip it. Do not use its total | 6 |
+| A month that lost rows | Keep it, with a warning naming it (changed after step 8; at first it was skipped) | 6 |
 | Identical rows | Remove them only when they have a receipt number. Otherwise keep both and warn | 6 |
 
 **Decided after step 8 (25 December 2026):**
@@ -374,7 +374,7 @@ In plain words: "How busy the month is matters most. After that, it is how many 
 
 **Checks, each with a plain message:** missing columns, unreadable dates, missing or negative values, duplicate rows and an empty file. Nothing is silently fixed: the app says how many rows it left out and why. Identical rows are left out only if they have a receipt number. Without one they are kept, with a warning, because two real sales can look the same (your decision).
 
-**What it fills in:** normal month = the median (middle) full month; quiet and busy = the lowest and highest full months, if there are at least 6. A month that lost rows is skipped, because its total would be too low (your decision). These are labelled "From your data". The owner can overwrite them, and the label then changes to "Your estimate". Removing the file puts the earlier numbers back.
+**What it fills in:** normal month = the median (middle) full month; quiet and busy = the lowest and highest full months, if there are at least 6. A month that lost rows still counts, and the app names it and warns that its total may be too low (your decision). These are labelled "From your data". The owner can overwrite them, and the label then changes to "Your estimate". Removing the file puts the earlier numbers back.
 
 **Details settled when it was built (step 7, can be changed):** CSV or .xlsx (first sheet only). Column names: date, units sold (or units), price or revenue. Dates written in numbers are read day first, so 05/06/2026 is 5 June (your decision). A full month is one the file starts on or before and ends on or after. A repeated row is one identical in every column. A receipt column is one called receipt, invoice, order, transaction or bill, alone or with "number", "no", "id" or "#".
 
@@ -416,7 +416,7 @@ So the shortest history allowed gives a rough answer, but its range is honest ab
 
 **Details settled when it was built (step 8, can be changed):**
 
-- Weeks run Monday to Sunday. A week that lost rows, or that the file covers only partly, is skipped. Free and zero-sale rows are ignored.
+- Weeks run Monday to Sunday. A week that lost rows, or that the file covers only partly, is skipped. (Months that lost rows are kept, so the two differ.) Free and zero-sale rows are ignored.
 - A week's price is the average paid. Weekly prices within 1% of each other count as one level.
 - The answers are rounded to one decimal, such as 10.8 customers lost per 100.
 - All three answers must still be the file's own for the price reaction to be called "From your data".

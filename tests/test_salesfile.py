@@ -232,21 +232,18 @@ def test_blank_lines_are_not_rows():
     assert report.left_out == {}
 
 
-def test_a_month_that_lost_rows_is_named_and_not_used():
-    # Jan 310, Feb 560 (lost a row), Mar 930. Middle of 310 and 930 = 620.
+def test_a_month_that_lost_rows_is_named_and_still_counts():
+    # The owner's decision. Jan 310, Feb 560 (lost a row), Mar 930: middle 560.
     report = read(*months_of(10, 20, 30), "2026-02-03,,21")
     assert report.months_missing_rows == ["February 2026"]
-    assert [month.used for month in report.months] == [True, False, True]
-    assert suggestions(report) == {"units_sold": 620}
+    assert [month.lost_rows for month in report.months] == [False, True, False]
+    assert suggestions(report) == {"units_sold": 560}
 
 
-def test_a_skipped_month_does_not_count_towards_the_six():
+def test_a_month_that_lost_rows_counts_towards_the_six():
+    # It can even be the quiet month, which is why the page warns about it.
     report = read(*months_of(10, 20, 30, 40, 50, 60), "2026-01-03,-1,21")
-    assert "quiet_units" not in suggestions(report)
-
-
-def test_when_every_month_lost_rows_nothing_is_filled_in():
-    assert suggestions(read(*months_of(10), "2026-01-03,,21")) == {}
+    assert suggestions(report)["quiet_units"] == 310
 
 
 def test_a_copy_that_is_removed_does_not_spoil_its_month():

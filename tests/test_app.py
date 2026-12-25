@@ -365,7 +365,10 @@ def test_rows_left_out_are_reported():
     app = upload(open_app(), "fictional_sales_with_mistakes.csv")
     words = words_on(app.tabs[0])
     assert "left out" in words
-    assert "not used: March 2024, April 2024, May 2024" in words
+    assert "may be too low: March 2024, April 2024, May 2024" in words
+    months = app.tabs[0].table[0].value
+    assert months.loc["March 2024", "Used"] == "Yes, but rows were left out"
+    assert months.loc["June 2024", "Used"] == "Yes"
     assert "no readable date" in words
     assert "cannot tell a copy from a second real sale" in words
 

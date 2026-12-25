@@ -56,11 +56,7 @@ class SalesMonth:
     units: float
     rows: int
     full: bool  # the file starts before it (or on its 1st) and ends after it
-    lost_rows: bool = False  # some of its rows were left out, so it is too low
-
-    @property
-    def used(self):
-        return self.full and not self.lost_rows
+    lost_rows: bool = False  # some of its rows were left out: may be too low
 
 
 @dataclass(frozen=True)
@@ -327,7 +323,7 @@ def read_sales(filename, data):
 
 def suggestions(report):
     """The Business fields the file can fill in (section 6)."""
-    totals = [month.units for month in report.months if month.used]
+    totals = [month.units for month in report.months if month.full]
     if report.problem or not totals:
         return {}
     normal = round(statistics.median(totals))

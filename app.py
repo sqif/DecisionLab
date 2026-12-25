@@ -93,7 +93,7 @@ def read_upload():
 def month_use(month):
     if not month.full:
         return "No, part month"
-    return "No, rows were left out" if month.lost_rows else "Yes"
+    return "Yes, but rows were left out" if month.lost_rows else "Yes"
 
 
 def sales_file_section():
@@ -126,8 +126,9 @@ def sales_file_section():
         return
     if report.months_missing_rows:
         st.warning(
-            "These months lost rows, so their totals would be too low and they are "
-            f"not used: {', '.join(report.months_missing_rows)}."
+            "Rows were left out of these months, so their totals may be too low: "
+            f"{', '.join(report.months_missing_rows)}. Any that are full months "
+            "still count below."
         )
     if report.unknown_day:
         st.warning(
@@ -143,17 +144,17 @@ def sales_file_section():
             "the file and upload it again."
         )
 
-    full = sum(month.used for month in report.months)
+    full = sum(month.full for month in report.months)
     found = suggestions(report)
     if not found:
         st.info(
-            "The file has no full month that can be used, so no monthly sales were "
+            "The file has no full month with sales, so no monthly sales were "
             "filled in. A full month means the file starts on or before its first "
-            "day, ends on or after its last day, and no rows of it were left out."
+            "day and ends on or after its last day."
         )
     else:
         text = (
-            f"Read {report.rows_used:,} rows with {full} full months that can be used. The normal "
+            f"Read {report.rows_used:,} rows with {full} full months. The normal "
             "month below is the middle one."
         )
         if full >= MONTHS_FOR_QUIET_AND_BUSY:
