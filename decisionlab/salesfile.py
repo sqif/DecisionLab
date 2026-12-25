@@ -79,7 +79,7 @@ class SalesReport:
     unknown_day: int = 0  # rows left out that could belong to any month
     gaps: tuple = ()  # (first day, last day) of each long stretch with no rows
     repeats_kept: int = 0  # identical rows, kept as there is no receipt number
-    weeks: tuple = ()  # full weeks that lost no rows, for the price response
+    weeks: tuple = ()  # full weeks with no lost rows or gap, for the price response
     price_low: float | None = None  # as written in the file, VAT and all
     price_high: float | None = None
 
@@ -301,8 +301,8 @@ def _months(rows, lost_days):
     return tuple(months)
 
 
-def _weeks(rows, lost_days):
-    """Full Monday-to-Sunday weeks that lost no rows, in order.
+def _weeks(rows, lost_days, gaps):
+    """Full Monday-to-Sunday weeks that lost no rows and touch no gap, in order.
 
     Free and zero-sale rows are left out: they say nothing about price.
     """
@@ -313,6 +313,9 @@ def _weeks(rows, lost_days):
         return day - timedelta(day.weekday())
 
     lost = {monday(day) for day in lost_days}
+    # The weeks at the two ends of a gap have only some of their days. The ones
+    # in between have no rows, so they are not here anyway.
+    lost |= {monday(day) for gap in gaps for day in gap}
     totals = {}
     for day, units, price in rows:
         if units > 0 and price:
@@ -403,12 +406,13 @@ def read_sales(filename, data):
         return SalesReport("No row could be used.", **counts)
 
     months = _months(used, lost_days)
+    gaps = _gaps([day for day, _, _ in used] + lost_days)
     prices = [price for _, units, price in used if units > 0 and price]
     return SalesReport(
         months=months,
         months_missing_rows=[month.name for month in months if month.lost_rows],
-        weeks=_weeks(used, lost_days),
-        gaps=_gaps([day for day, _, _ in used] + lost_days),
+        weeks=_weeks(used, lost_days, gaps),
+        gaps=gaps,
         price_low=min(prices, default=None),
         price_high=max(prices, default=None),
         **counts,

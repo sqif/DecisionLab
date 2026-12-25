@@ -58,7 +58,7 @@ def test_no_break_even_sentence_when_the_formula_does_not_apply():
     [
         (0.017, "about 2 in 100"),  # the plan's example: 85 of 5,000
         (0.8234, "about 82 in 100"),
-        (0, "none of the runs"),
+        (0, "none of the runs, with the ranges you gave"),
         (1, "all of the runs, with the ranges you gave"),
         # Rounding must not turn "rarely" into "never", or "nearly" into "always".
         (0.0002, "fewer than 1 in 100"),
@@ -105,7 +105,7 @@ def compared(change, typical_now=2):
         (0.50, "Plan B against changing nothing: too close to call. It earned more in about 50 in 100 runs."),
         (0.40, "Plan B against changing nothing: too close to call. It earned more in about 40 in 100 runs."),
         (0.20, "Plan B usually earned less than changing nothing. It earned more in about 20 in 100 runs."),
-        (0.0, "Plan B usually earned less than changing nothing. It earned more in none of the runs."),
+        (0.0, "Plan B usually earned less than changing nothing. It earned more in none of the runs, with the ranges you gave."),
     ],
 )
 def test_the_comparison_follows_the_plan_rules(beats, words):

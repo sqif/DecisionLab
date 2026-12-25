@@ -445,3 +445,22 @@ def test_a_row_left_out_is_not_a_missing_day():
 def test_a_very_old_mistyped_date_shows_up_as_a_gap():
     report = read("1926-01-04,1,21", "2026-01-05,1,21")
     assert report.gaps == ((date(1926, 1, 5), date(2026, 1, 4)),)
+
+
+def test_weeks_that_touch_a_gap_are_skipped_but_months_are_kept():
+    # No rows from Wednesday 14 to Wednesday 21 January 2026 (8 days).
+    lines = daily(date(2026, 1, 1), date(2026, 1, 13), 10) + daily(
+        date(2026, 1, 22), date(2026, 2, 1), 10
+    )
+    report = read(*lines)
+    # Mondays: 5 Jan is week 1. Weeks 2 and 3 touch the gap.
+    assert [week.number for week in report.weeks] == [1, 4]
+    assert suggestions(report) == {"units_sold": 230}  # 23 days of January
+
+
+def test_a_shorter_break_does_not_skip_a_week():
+    # Six days without rows, Tuesday 13 to Sunday 18 January.
+    lines = daily(date(2026, 1, 5), date(2026, 1, 12), 10) + daily(
+        date(2026, 1, 19), date(2026, 1, 25), 10
+    )
+    assert [week.number for week in read(*lines).weeks] == [0, 1, 2]

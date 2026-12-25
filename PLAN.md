@@ -75,6 +75,8 @@ One more was decided: **where the project folder lives.** It was planned inside 
 | "All of the runs" | Add "with the ranges you gave" | 8 |
 | "Earned more" when both options lose money | Say "did better than changing nothing" | 8 |
 | Quiet and busy months include past price changes | List it as a limit | 10 |
+| Weeks that touch a gap of 7 days or more | Skip them in the price estimate. Months still count | 6 |
+| "None of the runs" | Add "with the ranges you gave" there too | 8 |
 
 ---
 
@@ -435,7 +437,7 @@ Before the yearly waves were added, the range held the truth only about 1 time i
 
 **Details settled when it was built (step 8, can be changed):**
 
-- Weeks run Monday to Sunday. A week that lost rows, or that the file covers only partly, is skipped. (Months that lost rows are kept. The difference is your decision: a week that is too low could look like a reaction to price.) Free and zero-sale rows are ignored.
+- Weeks run Monday to Sunday. A week that lost rows, that touches a gap of 7 days or more with no rows, or that the file covers only partly, is skipped. (Gaps: your decision. In 60 made-up files, a 10-day gap left a good answer in only 37. Skipping those weeks gave 59, the same as with no gap.) (Months that lost rows are kept. The difference is your decision: a week that is too low could look like a reaction to price.) Free and zero-sale rows are ignored.
 - A week's price is the average paid. Weekly prices within 1% of each other count as one level.
 - The answers are rounded to one decimal, such as 10.8 customers lost per 100.
 - All three answers must still be the file's own for the price reaction to be called "From your data".
@@ -503,7 +505,7 @@ Customers, revenue and margin are shown the same way: bad, typical and good.
 - below 40% → "usually earned less"
 - a strategy identical to changing nothing → "Same as changing nothing" instead of any of the above
 - when a typical month loses money both with and without the change → "did better" and "did worse" replace "earned more" and "earned less"
-- true in every run → "all of the runs, with the ranges you gave"
+- true in every run or in none → "all of the runs, with the ranges you gave" or "none of the runs, with the ranges you gave"
 - never earned less, but earned more in fewer than 80% → "Never earned less than changing nothing; earned more in X of 100 runs."
 - the biggest unknown you can research = the customer answer or supplier cost that moves profit most (section 5.11)
 - chance of losing money above 20% → always shown as a risk, even if typical profit is higher

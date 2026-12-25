@@ -2,7 +2,7 @@
 
 Read this first in every new chat. Then read only the parts of `PLAN.md` that the step needs.
 
-**Now:** step 2 is done except the live page, which waits for the owner's Streamlit sign-in (25 December 2026). Steps 3 to 9 are done. Two small questions wait for the owner (below). Step 10 is next.
+**Now:** step 2 is done except the live page, which waits for the owner's Streamlit sign-in (25 December 2026). Steps 3 to 9 are done. No questions are open. Step 10 is next.
 
 ## Steps
 
@@ -270,10 +270,12 @@ Small choices made here (can be changed):
 - A file counts as American when more dates can only be month first than are certain some other way, so one mistyped date does not stop a file.
 - A file with one row a month always gets the gap warning. One row a week does not.
 
-## Questions for the owner
+## Last two decisions by the owner on step 9 (recorded in PLAN.md section 1, built with tests)
 
-1. **Weeks around a gap.** In 60 made-up files, a 10-day gap left the estimate good (within 0.2, truth inside the range) in only 37. Skipping the weeks around the gap gave 59, the same as with no gap. Suggested: skip weeks that touch a gap of 7 days or more, as already done for weeks that lost rows.
-2. **"None of the runs"** sounds as certain as "all of the runs" did. Suggested: add "with the ranges you gave" there too.
+1. The price estimate skips weeks that touch a gap of 7 days or more. Months still count, and the warning says both. In 60 made-up files with a 10-day gap, good answers rose from 37 to 59.
+2. "None of the runs" also says "with the ranges you gave".
+
+Checked: all 442 tests pass, 3 of them new. No questions are open.
 
 ## Next: step 10 (new chat, Sonnet 5.6)
 

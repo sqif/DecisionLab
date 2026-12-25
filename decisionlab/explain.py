@@ -19,7 +19,7 @@ ASSUMPTION_NAMES = {
 def in_100(share):
     """0.017 -> "about 2 in 100"."""
     if share == 0:
-        return "none of the runs"
+        return "none of the runs, with the ranges you gave"
     if share == 1:
         return "all of the runs, with the ranges you gave"
     if share < 0.01:

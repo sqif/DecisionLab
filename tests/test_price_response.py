@@ -220,3 +220,12 @@ def test_the_range_nearly_always_holds_the_truth_with_smooth_seasons():
         fit_line(seasonal((22, 20, 24), 18, luck.random(), 0.05, luck)) for _ in range(200)
     ]
     assert sum(fit.lowest <= ELASTICITY <= fit.highest for fit in fits) >= 180
+
+
+def test_a_gap_does_not_spoil_the_answer():
+    # Ten missing days used to move the answer from 10.4 to 6.2 lost per 100.
+    rows = fake_sales()
+    report = read_sales("fake.csv", to_csv(rows[:100] + rows[110:]).encode())
+    response = estimate(report.weeks)
+    assert response.weeks == 102
+    assert abs(response.fit.elasticity - ELASTICITY) <= MARGIN

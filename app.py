@@ -125,8 +125,8 @@ def gap_warning(gaps):
     return (
         f"Your file has no rows for {GAP_DAYS} days or more in a row: {shown}. If you "
         "sold something then, add it and upload the file again. If you were closed, "
-        "those weeks and months look quieter than usual. A mistyped date can also "
-        "cause this."
+        "those months look quieter than usual. The price estimate skips the weeks "
+        "that touch a gap. A mistyped date can also cause this."
     )
 
 
