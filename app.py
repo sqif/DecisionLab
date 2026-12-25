@@ -1,5 +1,8 @@
 """DECISIONLAB: the screens. The maths lives in the decisionlab/ folder."""
 
+import re
+from dataclasses import replace
+
 import pandas as pd
 import streamlit as st
 
@@ -55,6 +58,15 @@ for key, default in DEFAULTS.items():
     st.session_state[key] = st.session_state.get(key, default)
 
 
+def plain(text):
+    """Show a typed name exactly as typed.
+
+    Streamlit reads symbols as formatting: "$5 or $6" would become a formula.
+    """
+    text = re.sub(r"([\\`*_$\[\]<~:#|])", r"\\\1", text)
+    return re.sub(r"^(\d+|(?=[-+>]))([.)\-+>])", r"\1\\\2", text)
+
+
 def number(label, key, **options):
     """A number box. value=None lets the owner empty it, and checks.py says so."""
     source = FROM_DATA if key in from_data(st.session_state) else ESTIMATE
@@ -76,6 +88,7 @@ def read_upload():
     Only what was found is kept, for this visit. The file itself is not saved.
     """
     uploaded = st.session_state["sales_upload"]
+    st.session_state["file_includes_vat"] = None  # a new file, a new answer
     if uploaded is None:
         undo_sales(st.session_state)
         st.session_state["sales"] = None
@@ -132,7 +145,7 @@ def sales_file_section():
         )
     if report.unknown_day:
         st.warning(
-            f"Rows left out with no readable date: {report.unknown_day:,}. The app "
+            f"Rows left out with no usable date: {report.unknown_day:,}. The app "
             "cannot tell which month they belong to, so a month's total may be too "
             "low."
         )
@@ -205,7 +218,7 @@ def business_tab(asked):
 
     st.text_input("Business name" + SOURCE, key="business_name")
     st.text_input('What is one sale called? (a "unit")' + SOURCE, key="unit")
-    unit = st.session_state["unit"].strip() or "unit"
+    unit = plain(st.session_state["unit"].strip() or "unit")
 
     number(f"Price per {unit} (AED)", "price")
     st.radio(
@@ -367,7 +380,7 @@ def spread_table(outcomes, name, show):
     st.table(
         pd.DataFrame(
             rows,
-            index=[outcome.strategy for outcome in outcomes],
+            index=[plain(outcome.strategy) for outcome in outcomes],
             columns=["Bad", "Typical", "Good"],
         )
     )
@@ -399,19 +412,23 @@ def results_tab(business, outside, answers, strategies):
         for strategy in strategies
     ]
 
+    # The same, with names that are safe inside a sentence.
+    worded = [replace(o, strategy=plain(o.strategy)) for o in outcomes]
+    names = [plain(strategy.name) for strategy in strategies]
+
     st.subheader("In plain words")
-    for outcome in outcomes:
+    for outcome in worded:
         risk = risk_sentence(outcome)
         if risk:
             st.warning(risk)
-    for outcome in outcomes:
+    for outcome in worded:
         sentence = comparison_sentence(outcome)
         if sentence:
             st.write(sentence)
-    for strategy, rows in zip(strategies, moves):
+    for name, rows in zip(names, moves):
         sentences = (
-            matters_most_sentence(strategy.name, rows),
-            researchable_sentence(strategy.name, rows),
+            matters_most_sentence(name, rows),
+            researchable_sentence(name, rows),
         )
         for sentence in filter(None, sentences):
             st.write(sentence)
@@ -465,19 +482,24 @@ def results_tab(business, outside, answers, strategies):
                 [in_100(outcome.chance_of_loss), beating(outcome)]
                 for outcome in outcomes
             ],
-            index=[outcome.strategy for outcome in outcomes],
+            index=names,
             columns=["Losing money", "Earning more than changing nothing"],
         )
     )
 
     likely = at(outside, "likely"), at(answers, "likely")
     sentences = [
-        break_even_sentence(business, strategy, *likely) for strategy in strategies
+        break_even_sentence(business, replace(strategy, name=name), *likely)
+        for strategy, name in zip(strategies, names)
     ]
     if any(sentences):
         st.subheader("Break-even")
         for sentence in filter(None, sentences):
             st.write(sentence)
+        st.caption(
+            "Worked out with your likely supplier cost, for a month when you are "
+            "not full. Customers lost or gained are compared with changing nothing."
+        )
 
     st.subheader("What matters most")
     st.caption(
@@ -485,8 +507,8 @@ def results_tab(business, outside, answers, strategies):
         "from low to high and the rest stay at likely. It does not show two "
         "things going wrong together. The 5,000 runs do."
     )
-    for strategy, rows in zip(strategies, moves):
-        st.markdown(f"**{strategy.name}**")
+    for name, rows in zip(names, moves):
+        st.markdown(f"**{name}**")
         chart(movement_chart(rows))
         with st.expander("See the figures"):
             st.table(
@@ -521,7 +543,8 @@ def assumptions_screen_contents(inputs, errors):
         st.write("Your assumptions appear here once the messages above are fixed.")
     else:
         business, outside, answers, strategies = inputs
-        unit = st.session_state["unit"].strip() or "unit"
+        strategies = [replace(s, name=plain(s.name)) for s in strategies]
+        unit = plain(st.session_state["unit"].strip() or "unit")
 
         sources = from_data(st.session_state)
         if response_from_data(st.session_state):
@@ -551,7 +574,7 @@ def assumptions_screen_contents(inputs, errors):
             "case on the Results tab can differ, because your low and high "
             "answers are not always the same distance from likely."
         )
-        columns, lines = working_rows(*inputs)
+        columns, lines = working_rows(business, outside, answers, strategies)
         st.table(
             pd.DataFrame(
                 [figures for _, figures in lines],
@@ -595,8 +618,9 @@ prices_in_file = price_range(
     st.session_state.get("file_includes_vat"),
     st.session_state["price_response"].level_prices if price_from_data else (),
 )
+worded_strategies = [replace(s, name=plain(s.name)) for s in inputs[3]]
 errors, warnings = check_inputs(
-    *inputs, price_seen=prices_in_file, response_from_data=price_from_data
+    *inputs[:3], worded_strategies, price_seen=prices_in_file, response_from_data=price_from_data
 )
 if price_from_data and prices_in_file is None and asked["lost_if_price_up_10"]:
     warnings.append(

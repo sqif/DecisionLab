@@ -24,8 +24,10 @@ NOT_PROOF = (
     "This is a pattern in your past sales. It does not prove that price caused "
     "the change. Ramadan, summer, holidays, promotions or a new competitor could "
     "also explain it. Weeks when you were full hide how many more people wanted "
-    "to buy. If your sales have strong seasons, the true answer can lie well "
-    "outside this range."
+    "to buy. The range covers ordinary week-to-week luck. It does not allow for "
+    "seasons. If your sales rise and fall with the seasons, do not rely on it: in "
+    "tests with made-up seasonal sales the true answer was outside the range up "
+    "to about 4 times in 5, even with two years of sales."
 )
 
 
@@ -191,8 +193,13 @@ def answers(response):
     if response is None or not response.usable:
         return {}
     fit = response.fit
+
+    def box(elasticity):
+        # Never quite 100: losing every customer is not an answer the app accepts.
+        return min(round(lost_per_100(elasticity), 1), 99.9)
+
     return {
-        "lost_if_price_up_10_low": round(lost_per_100(fit.highest), 1),
-        "lost_if_price_up_10_likely": round(lost_per_100(fit.elasticity), 1),
-        "lost_if_price_up_10_high": round(lost_per_100(fit.lowest), 1),
+        "lost_if_price_up_10_low": box(fit.highest),
+        "lost_if_price_up_10_likely": box(fit.elasticity),
+        "lost_if_price_up_10_high": box(fit.lowest),
     }

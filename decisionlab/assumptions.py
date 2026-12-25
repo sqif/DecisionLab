@@ -120,9 +120,12 @@ def working_rows(business, outside, answers, strategies):
         play_out(business, strategy, *likely, normal_demand(business))
         for strategy in strategies
     ]
-    columns = ["Today"] + [
-        "Today (strategy)" if s.name == "Today" else s.name for s in strategies
-    ]
+    # A strategy may itself be called "Today", and no two columns may match.
+    names = [strategy.name for strategy in strategies]
+    other = "Today (strategy)"
+    while other in names:
+        other += " 2"
+    columns = ["Today"] + [other if name == "Today" else name for name in names]
 
     def whole(value):
         return f"{round(value):,}"
@@ -197,7 +200,8 @@ LIMITS = """
 - Each result is a month after customers have got used to the change, not the first week.
 - Your answer about a price rise is also used for price cuts. That is an assumption.
 - A pattern in past sales does not prove that price caused it. If seasons or events move
-  your sales a lot, the true reaction can lie well outside the low and high from your file.
+  your sales a lot, the true reaction is often well outside the low and high from your file,
+  even with two years of sales.
 - Each value is picked separately, so quiet months and competitor cuts are not linked.
 - More runs cannot fix a poor estimate.
 - No month-by-month seasons, one-off costs, corporate tax or loans.

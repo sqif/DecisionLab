@@ -5,6 +5,7 @@ silently fixed: a row that cannot be used is left out, counted and reported.
 """
 
 import calendar
+import codecs
 import csv
 import io
 import math
@@ -12,9 +13,11 @@ import re
 import statistics
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
+from functools import lru_cache
 
 import openpyxl
 
+from decisionlab.checks import LARGEST
 from decisionlab.engine import net_price
 from decisionlab.price_response import SalesWeek
 
@@ -39,9 +42,12 @@ DATE_FORMATS = (
 )
 
 BAD_DATE = "unreadable date"
+FUTURE = "date in the future"
 MISSING = "missing value"
 NOT_A_NUMBER = "not a number"
 NEGATIVE = "negative value"
+TOO_LARGE = "number too large"
+TOO_MANY = "more values than columns"
 REPEATED = "repeated row"
 
 # A column with one of these names, on its own or followed by "number", "no",
@@ -79,13 +85,28 @@ class SalesReport:
 # ---------------------------------------------------------------- the table
 
 
+class _OpenQuote(Exception):
+    """A quotation mark that is never closed swallows every row after it."""
+
+
 def _csv_table(data):
-    try:
-        text = data.decode("utf-8-sig")
-    except UnicodeDecodeError:
-        text = data.decode("cp1252")  # what Excel on Windows often saves
+    if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        text = data.decode("utf-16")  # Excel's "Unicode Text"
+    else:
+        try:
+            text = data.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            # What Excel on Windows often saves. A strange letter in a note does
+            # not matter; one in a number is reported as "not a number".
+            text = data.decode("cp1252", errors="replace")
     first_line = text.split("\n", 1)[0]
     delimiter = max(",;\t", key=first_line.count)
+    try:
+        for _ in csv.reader(io.StringIO(text), delimiter=delimiter, strict=True):
+            pass
+    except csv.Error as error:
+        if "unexpected end of data" in str(error):
+            raise _OpenQuote from error
     return list(csv.reader(io.StringIO(text), delimiter=delimiter))
 
 
@@ -132,10 +153,33 @@ def _columns(headings):
             f"The file is missing a column: {', '.join(missing)}. The first line "
             "must name the columns: date, units sold, and price or revenue."
         )
+    found["count"] = len(names)
     return found, None
 
 
 # ---------------------------------------------------------------- one row
+
+
+def _shape(text):
+    """"31/01/2026" -> "9/9/9" and "31 Jan 2026" -> "9 a 9"."""
+    return re.sub(r"\d+", "9", re.sub(r"[^\W\d_]+", "a", " ".join(text.split())))
+
+
+@lru_cache(maxsize=1000)
+def _formats_for(shape):
+    """The few date formats worth trying. Trying them all is very slow."""
+    today = datetime(2026, 1, 31)
+    return [f for f in DATE_FORMATS if _shape(today.strftime(f)) == shape]
+
+
+@lru_cache(maxsize=10_000)
+def _written_date(text):
+    for pattern in _formats_for(_shape(text)):
+        try:
+            return datetime.strptime(text.strip(), pattern).date()
+        except ValueError:
+            pass
+    return None
 
 
 def _date(cell):
@@ -143,13 +187,7 @@ def _date(cell):
         return cell.date()
     if isinstance(cell, date):
         return cell
-    if isinstance(cell, str):
-        for pattern in DATE_FORMATS:
-            try:
-                return datetime.strptime(cell.strip(), pattern).date()
-            except ValueError:
-                pass
-    return None
+    return _written_date(cell) if isinstance(cell, str) else None
 
 
 def _number(cell):
@@ -166,6 +204,11 @@ def _number(cell):
     return value if math.isfinite(value) else None
 
 
+def _in_future(day):
+    """Past sales cannot be. One day of room, as the app may run elsewhere."""
+    return day > date.today() + timedelta(1)
+
+
 def _read_row(row, columns):
     """((day, units, price or None), None), or (None, why it cannot be used)."""
     money = "price" if columns["price"] is not None else "revenue"
@@ -178,6 +221,10 @@ def _read_row(row, columns):
     day = _date(cells[0])
     if day is None:
         return None, BAD_DATE
+    if _in_future(day):
+        return None, FUTURE
+    if not all(_is_empty(cell) for cell in row[columns["count"] :]):
+        return None, TOO_MANY  # such as 1,200 without quotation marks
     units, amount = _number(cells[1]), _number(cells[2])
     if units is None or amount is None:
         return None, NOT_A_NUMBER
@@ -187,6 +234,8 @@ def _read_row(row, columns):
         price = amount
     else:
         price = amount / units if units else None
+    if max(units, amount, price or 0) > LARGEST:
+        return None, TOO_LARGE
     return (day, units, price), None
 
 
@@ -256,6 +305,11 @@ def read_sales(filename, data):
         return SalesReport("This file is empty.")
     try:
         table = _excel_table(data) if kind.endswith(".xlsx") else _csv_table(data)
+    except _OpenQuote:
+        return SalesReport(
+            "A quotation mark in this file is opened but never closed, so the rows "
+            "after it cannot be told apart. Please remove it and upload the file again."
+        )
     except Exception:  # a damaged file can fail in many ways inside the readers
         return SalesReport(
             "This file could not be opened. Please save it again as CSV or .xlsx."
@@ -291,7 +345,7 @@ def read_sales(filename, data):
         # A repeat adds nothing to a month; other lost rows make it too low.
         if reason != REPEATED:
             day = _date(row[columns["date"]]) if columns["date"] < len(row) else None
-            if day is None:
+            if day is None or _in_future(day):
                 unknown_day += 1
             else:
                 lost_days.append(day)

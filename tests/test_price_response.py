@@ -9,6 +9,7 @@ import pytest
 from decisionlab.engine import price_elasticity
 from decisionlab.fakedata import ELASTICITY, fake_sales, to_csv
 from decisionlab.price_response import (
+    NOT_PROOF,
     SalesWeek,
     answers,
     estimate,
@@ -167,3 +168,16 @@ def test_a_price_that_only_drifts_with_time_is_refused():
 
 def test_no_weeks_at_all_says_so():
     refused([], "too short: 0 full weeks")
+
+
+def test_an_extreme_answer_stays_below_100():
+    # 100 in 100 would be rejected as an impossible answer.
+    response = estimate(weeks_at(20, 21, 20.5, elasticity=-90))
+    assert max(answers(response).values()) == 99.9
+
+
+def test_the_note_is_open_about_seasons():
+    # Tests with made-up seasons: the truth was outside about 4 times in 5.
+    assert "does not allow for seasons" in NOT_PROOF
+    assert "4 times in 5" in NOT_PROOF
+    assert "two years" in NOT_PROOF

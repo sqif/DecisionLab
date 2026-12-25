@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import pytest
 
-from decisionlab.engine import Strategy, at
+from decisionlab.engine import Outside, Strategy, at
 from decisionlab.explain import (
     ASSUMPTION_NAMES,
     break_even_sentence,
@@ -189,3 +189,24 @@ def test_every_researchable_assumption_has_wording():
     for name in ASSUMPTIONS:
         if name != "demand":
             assert researchable_sentence("Plan B", [Movement(name, 0, 9)])
+
+
+# ------------------------------------------------- step 9
+
+
+def test_losing_money_in_every_run_reads_properly():
+    assert risk_sentence(outcome(loss=1.0)) == "Risk: Plan B lost money in all of the runs."
+
+
+def test_break_even_is_not_rounded_up_when_it_is_exact():
+    # Each sale earns 55 now and 50 after a 5% cut: 55 / 50 - 1 is exactly 10.
+    shop = replace(CAFE, price=100, price_includes_vat=False, cost_per_unit=45, capacity=9000)
+    cut = Strategy("Cut", price_change=-5)
+    text = break_even_sentence(shop, cut, Outside(0), at(ANSWERS, "likely"))
+    assert "at least 10 more customers" in text
+
+
+def test_a_tiny_break_even_does_not_read_as_zero():
+    # Net price 20.02 less 7.70 is 12.32: 1 - 12.30 / 12.32 = 0.16 of every 100.
+    tiny = Strategy("Tiny rise", price_change=0.1)
+    assert "almost no customers (fewer than about 0.16 of every 100)" in sentence(tiny)

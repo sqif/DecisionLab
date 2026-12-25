@@ -191,7 +191,7 @@ AED 21 ÷ 1.05 = **AED 20**. The other AED 1 belongs to the government, so it is
 | **Profit** | **8,000** |
 | **Margin**: 8,000 ÷ 80,000 | **10%** |
 
-If revenue is zero, margin shows as "not available" because you cannot divide by zero.
+If revenue is zero (or rounds to nothing), margin shows as "not available" because you cannot divide by zero.
 
 ### 5.3 How customers react to your price
 
@@ -373,7 +373,7 @@ In plain words: "How busy the month is matters most. After that, it is how many 
 
 **Columns needed:** date, units sold, and either price or revenue. If only revenue is given, price = revenue ÷ units. The owner says whether these include VAT.
 
-**Checks, each with a plain message:** missing columns, unreadable dates, missing or negative values, duplicate rows and an empty file. Nothing is silently fixed: the app says how many rows it left out and why. Identical rows are left out only if they have a receipt number. Without one they are kept, with a warning, because two real sales can look the same (your decision).
+**Checks, each with a plain message:** missing columns, unreadable dates, missing or negative values, dates in the future, numbers above 1 trillion, rows with more values than columns (such as 1,200 without quotation marks), a quotation mark that is never closed, duplicate rows and an empty file. Nothing is silently fixed: the app says how many rows it left out and why. Identical rows are left out only if they have a receipt number. Without one they are kept, with a warning, because two real sales can look the same (your decision).
 
 **What it fills in:** normal month = the median (middle) full month; quiet and busy = the lowest and highest full months, if there are at least 6. A month that lost rows still counts, and the app names it and warns that its total may be too low (your decision). These are labelled "From your data". The owner can overwrite them, and the label then changes to "Your estimate". Removing the file puts the earlier numbers back.
 
@@ -413,7 +413,7 @@ These cut-offs are my judgement, not a law. Step 8 tested them on 1,000 fake fil
 | The same, but price has **no** effect: changed every 9 weeks | **11%** | – | – |
 | The same, but price has **no** effect: held 18 weeks each | **40%** | – | – |
 
-So the shortest history allowed gives a rough answer, but its range is honest about that. Seasons are the real weak spot: the range looks more certain than it is. Asking for 52 weeks instead of 26 helps when prices change often (a price with no effect is wrongly used 11 times in 100, down from 23), but does not fix it. If each price was held through a different season, one year of sales cannot tell price from season. The app says so beside the estimate.
+So the shortest history allowed gives a rough answer, but its range is honest about that. Seasons are the real weak spot: the range looks more certain than it is. Step 9 confirmed this with separate trials (see below). Asking for 52 weeks instead of 26 helps when prices change often (a price with no effect is wrongly used 11 times in 100, down from 23), but does not fix it. If each price was held through a different season, one year of sales cannot tell price from season. The app says so beside the estimate.
 
 **Details settled when it was built (step 8, can be changed):**
 
@@ -422,7 +422,20 @@ So the shortest history allowed gives a rough answer, but its range is honest ab
 - The answers are rounded to one decimal, such as 10.8 customers lost per 100.
 - All three answers must still be the file's own for the price reaction to be called "From your data".
 
-**Always shown beside it:** "This is a pattern in your past sales. It does not prove that price caused the change. Ramadan, summer, holidays, promotions or a new competitor could also explain it." Weeks when the business was full also hide real demand, and the app mentions that. It also says that with strong seasons the true answer can lie well outside the range.
+**Always shown beside it:** "This is a pattern in your past sales. It does not prove that price caused the change. Ramadan, summer, holidays, promotions or a new competitor could also explain it." Weeks when the business was full also hide real demand, and the app mentions that. It also says that the range does not allow for seasons, and that in tests the true answer was outside it up to about 4 times in 5, even with two years of sales.
+
+**Step 9 trials** (600 fake files each, hidden elasticity −1.2, 5% noise, seasons of ±15% starting at a random point of the year). "Inside" is how often the true answer was in the low–high range, among files where the estimate was used:
+
+| Fake history | Inside now | Inside with two yearly waves added to the line |
+|---|---|---|
+| Smooth season, 52 weeks, 3 prices held 18 weeks (22, 20, 24) | 23% | 96% |
+| Smooth season, 52 weeks, 3 prices changed every 9 weeks | 42% | 97% |
+| Smooth season, 104 weeks, 3 prices held 18 weeks | 20% | 95% |
+| Uneven season (summer dip, moving Ramadan, festive peak), 52 weeks, held 18 weeks | 57% | 95% |
+| Uneven season, 52 weeks, prices only rising, held 18 weeks | 71% | 76% |
+| Uneven season, 104 weeks, held 18 weeks | 44% | 91% |
+
+The result depends a lot on the order of the prices, so other figures in this section can differ from these. Two years of data alone does not fix it. "Two yearly waves" is a possible change, **not built**: it waits for your decision.
 
 **Fake-data test:** I create 104 weeks of sales with a hidden elasticity of −1.2, prices from AED 20 to 24 and 5% random noise. The app must recover it **within 0.2**. In a trial of 1,000 fake files, 98.7% landed inside that margin. With noise doubled to 10%, only 79% did, so messy data really does give weaker answers.
 
@@ -433,6 +446,7 @@ So the shortest history allowed gives a rough answer, but its range is honest ab
 **Rejected, with a message saying how to fix it:**
 
 - missing or non-number values; negative values; a price of 0
+- any number above 1 trillion ("too large"), or a marketing question about less than AED 1
 - sales above capacity ("You sell more than your maximum. Please check one of them.")
 - low, likely and high out of order
 - a "lose" answer of 100 or more

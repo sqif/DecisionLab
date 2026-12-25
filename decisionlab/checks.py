@@ -29,6 +29,9 @@ LOWEST_PRICE_CHANGE = -50
 HIGHEST_PRICE_CHANGE = 100
 BIG_PRICE_CHANGE = 20
 BIG_MARKETING_MULTIPLE = 3
+# Bigger numbers are typing mistakes, and near the computer's own limit the sums
+# turn into "infinity".
+LARGEST = 1e12
 
 
 def _is_number(value):
@@ -52,6 +55,8 @@ class _Errors:
             return self.add(f"{label} is missing. Please enter a number.")
         if not _is_number(value):
             return self.add(f"{label} must be a number.")
+        if abs(value) > LARGEST:
+            return self.add(f"{label} is too large. Please check it.")
         return True
 
     def zero_or_more(self, label, value):
@@ -249,10 +254,12 @@ def _find_errors(business, outside, answers, strategies):
             label, answer, errors.customers_lost if is_loss else errors.zero_or_more
         )
         if not is_loss:
-            errors.above_zero(
+            label, amount = (
                 "The amount in the marketing question",
                 answers.marketing_question_amount,
             )
+            if errors.above_zero(label, amount) and amount < 1:
+                errors.add(f"{label} must be 1 or more.")
 
     adds_staff = any(
         _is_number(s.staff) and _is_number(business.staff) and s.staff > business.staff

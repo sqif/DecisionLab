@@ -4,6 +4,7 @@ All data here is made up.
 """
 
 import io
+import time
 from datetime import date, datetime, timedelta
 
 import openpyxl
@@ -338,3 +339,65 @@ def test_prices_that_lasted_replace_the_range_when_given():
 def test_no_price_range_until_vat_is_answered():
     assert price_range(read("2026-01-05,10,21"), includes_vat=None) is None
     assert price_range(None, includes_vat=True) is None
+
+
+# ------------------------------------------------- step 9: trying to break it
+
+
+def test_a_long_file_is_read_quickly():
+    # Every date used to be tried against 27 patterns. 292,000 rows took minutes.
+    lines = [f"{date(2025, 1, 1) + timedelta(n % 365):%d/%m/%Y},1,21" for n in range(20_000)]
+    start = time.perf_counter()
+    assert read(*lines).rows_used == 20_000
+    assert time.perf_counter() - start < 5
+
+
+def test_a_number_split_by_a_comma_is_left_out_not_misread():
+    # 1,200 without quotes makes two cells: it was read as 1 unit at AED 200.
+    report = read("2026-01-05,10,21", "2026-01-06,1,200,21")
+    assert report.left_out == {"more values than columns": 1}
+    assert report.price_high == 21
+    assert report.months_missing_rows == ["January 2026"]
+
+
+def test_empty_cells_after_the_last_column_do_no_harm():
+    assert read("2026-01-05,10,21,,").rows_used == 1
+
+
+def test_a_quotation_mark_that_is_never_closed_is_reported():
+    # Everything after it is swallowed into one cell, so rows vanish uncounted.
+    report = read("2026-01-05,10,21", '2026-01-06,"10,21', *["2026-01-07,10,21"] * 50)
+    assert "quotation mark" in report.problem
+
+
+def test_dates_in_the_future_are_left_out():
+    # One mistyped year would make the last, half-finished month look full.
+    lines = daily(date(2026, 1, 1), date(2026, 2, 10), 10)
+    report = read(*lines, "10/02/2926,10,21")
+    assert report.left_out == {"date in the future": 1}
+    assert report.unknown_day == 1
+    assert [month.full for month in report.months] == [True, False]
+
+
+def test_the_last_day_of_the_calendar_does_not_crash():
+    assert read("2026-01-05,10,21", "31/12/9999,10,21").rows_used == 1
+
+
+@pytest.mark.parametrize("line", ["2026-01-06,1e308,21", "2026-01-06,10,1e200"])
+def test_absurdly_large_numbers_are_left_out(line):
+    assert read("2026-01-05,10,21", *[line] * 3).left_out == {"number too large": 3}
+
+
+def test_a_price_worked_out_from_almost_no_units_is_left_out():
+    report = read("2026-01-05,1e-300,21", header="date,units,revenue")
+    assert report.left_out == {"number too large": 1}
+
+
+def test_a_unicode_text_file_from_excel_is_read():
+    data = csv("2026-01-05,10,21").decode().encode("utf-16")
+    assert read_sales("a.csv", data).rows_used == 1
+
+
+def test_a_strange_letter_in_a_note_does_not_stop_the_file():
+    data = b"date,units sold,price,note\n2026-01-05,10,21,\x81\x8d"
+    assert read_sales("a.csv", data).rows_used == 1

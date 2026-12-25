@@ -11,7 +11,15 @@ import random
 import statistics
 from dataclasses import dataclass, replace
 
-from decisionlab.engine import CUT, MATCH, Range, at, normal_demand, play_out
+from decisionlab.engine import (
+    CUT,
+    MATCH,
+    SAME_MONEY,
+    Range,
+    at,
+    normal_demand,
+    play_out,
+)
 
 RUNS = 5000
 SEED = 2026  # any fixed number works; keeping it makes the results repeatable
@@ -28,10 +36,6 @@ ANSWERS = (
     "lost_if_marketing_stopped",
 )
 ASSUMPTIONS = (DEMAND, SUPPLIER) + ANSWERS
-
-# Computers store decimals with tiny errors. Amounts closer than half a fils
-# (AED 0.005) are treated as equal, so an exact AED 0 is never called a loss.
-SAME_MONEY = 0.005
 
 
 # ---------------------------------------------------------------- picking

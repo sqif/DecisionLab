@@ -423,3 +423,9 @@ def test_low_likely_and_high_answers_can_be_picked_out():
     assert at(ANSWERS, "high").lost_if_price_up_10 == 20
     assert at(OUTSIDE, "high").supplier_cost_change == 18
     assert at(ANSWERS, "low").marketing_question_amount == 1000
+
+
+def test_margin_is_not_available_when_revenue_rounds_to_nothing():
+    # A sliver of revenue gave margins such as -30000000000000000%.
+    month = play_out(CAFE, NOTHING, at(OUTSIDE, "likely"), at(ANSWERS, "likely"), 1e-9)
+    assert month.margin is None

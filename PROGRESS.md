@@ -2,7 +2,7 @@
 
 Read this first in every new chat. Then read only the parts of `PLAN.md` that the step needs.
 
-**Now:** step 2 is done except the live page, which waits for the owner's Streamlit sign-in (25 December 2026). Steps 3 to 8 are done, with no open questions. Step 9 is next.
+**Now:** step 2 is done except the live page, which waits for the owner's Streamlit sign-in (25 December 2026). Steps 3 to 9 are done. Step 9 left questions for the owner (below). Step 10 is next.
 
 ## Steps
 
@@ -16,8 +16,8 @@ Read this first in every new chat. Then read only the parts of `PLAN.md` that th
 | 6 | Charts and strategy comparison | Sonnet 5.6 | **Done** |
 | 7 | Sales file upload, checks, fake data | Sonnet 5.6 | **Done** |
 | 8 | Price response from sales data | Opus 5.6 | **Done** |
-| 9 | Review maths and claims, try to break it | Opus 5.6 | Next |
-| 10 | Polish, deploy, README, learning guide, feedback form | Sonnet 5.6 | Not started |
+| 9 | Review maths and claims, try to break it | Opus 5.6 | **Done, with open questions** |
+| 10 | Polish, deploy, README, learning guide, feedback form | Sonnet 5.6 | Next |
 
 ## Done in step 1
 
@@ -217,13 +217,50 @@ Listed in PLAN.md section 6 under "Details settled when it was built (step 8)". 
 
 Rows with no readable date: the app cannot tell which month they belong to. It warns and uses the months, in line with the decision to keep months that lost rows.
 
-## For step 9 to look at
+## Decided by the owner for step 9
 
-- 52 weeks does not fix seasons. In fake files with sales swinging 15% over the year and each of 3 prices held 18 weeks, the true answer was inside the range only 19 times in 100 (PLAN.md section 6). A wider range, or two years of data with seasons taken out, would need the owner's decision.
-- Quiet and busy months from the file already include the effect of past price changes. Using them together with the price reaction may count part of it twice.
-- A narrow range from data can give results such as "all of the runs", which sounds very sure.
-- Days with no row at all (a closed week, for example) are not noticed, so that week or month looks quiet.
+- Confirmed: the price estimate keeps skipping weeks that lost rows. Months that lost rows still count, with a warning.
 
-## Next: step 9 (new chat, Opus 5.6)
+## Done in step 9
 
-Review the maths and claims, and try to break the app.
+**The maths is right.** The formulas were written again from PLAN.md by another method and compared on 20,000 random businesses: no difference. The 5,000 runs agree with 1 million runs made with other random numbers (chances within 2 in 100). Break-even was checked on 4,651 random cases.
+
+**Problems found and fixed, each with a test:**
+
+- A 5 MB sales file (292,000 rows) hung the app for minutes. It now takes about 15 seconds.
+- A quotation mark that was never closed silently swallowed every row after it. The app now says so and stops.
+- `1,200` without quotation marks was read as 1 unit at AED 200. Such rows are now left out and counted.
+- One mistyped year, such as 2062, made a half-finished month count as full and changed the price estimate. Future dates are now left out and counted.
+- Absurdly large numbers, typed or in a file, crashed the page. Above 1 trillion is now rejected.
+- Files saved as "Unicode" were said to have no columns, and one strange letter could stop a whole file. Both are read now.
+- "You need at least 11 more customers" when exactly 10 were enough.
+- "lost money in all of the runs runs", and "fewer than about 0 of every 100 customers".
+- Names with symbols such as $ or * were shown as formulas or slanted text.
+- Two strategies called "Today" and "Today (strategy)" crashed the page.
+- A second file kept the first file's VAT answer.
+- Margins of trillions of % when almost nothing is sold now read "not available".
+- An extreme price reaction from a file could fill in 100, which the app then rejected.
+- The break-even sentence now says what it assumes.
+
+**The season problem is confirmed, and it is not only about one year.** The true answer was inside the range about 1 time in 5 in the worst cases, with one year of sales or two (PLAN.md section 6). The app only said the answer "can" lie outside; it now says how often, and not to rely on the range if sales are seasonal.
+
+- Checked: all 418 tests pass, 33 of them new.
+- Looked at in a browser at laptop and phone width, dark theme, including an Excel file for the first time.
+
+**The brief, item by item.** Rules: all met, apart from the weak spots in the questions below. "Done" list: calculations, repeatable results: met. Still to do: live link, learning guide, real owner, final report.
+
+**Not tested:** a real phone, the light theme (this step), the live website, several people using it at once, files near the 200 MB upload limit, real sales data.
+
+## Questions for the owner
+
+1. **Seasons.** Suggested: add two smooth yearly waves to the price line, and keep the warning. In trials the true answer was then inside the range 76 to 97 times in 100. Real seasons may be less tidy. Other choices: ask "do your sales change a lot with the seasons?" and ignore the estimate if yes; make the range about 5 times wider (honest but nearly useless); or leave it with the new wording.
+2. **Upload limit.** 200 MB is allowed now, and one huge file could stop the free website for everyone. Suggested: 10 MB.
+3. **American dates.** A month-first file loses every day after the 12th, and the rest are read as the wrong month. Suggested: stop and say so when many dates only make sense month first.
+4. **Missing days.** Closed days with no row, or one very old mistyped date, are not noticed. Suggested: a warning naming any gap of 7 days or more.
+5. **"All of the runs"** sounds very sure when ranges are narrow. Suggested: add "with the ranges you gave".
+6. **"Earned more" when both lose money.** Suggested: "did better than changing nothing".
+7. **Quiet and busy months from a file** already include past price changes, so using them with the price reaction may count part of it twice. Suggested: say so in the limits, and change nothing else.
+
+## Next: step 10 (new chat, Sonnet 5.6)
+
+Polish, deploy, README, learning guide, owner feedback form. First settle the questions above.

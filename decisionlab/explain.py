@@ -29,6 +29,12 @@ def in_100(share):
     return f"about {share * 100:.0f} in 100"
 
 
+def _in_runs(share):
+    """0.017 -> "about 2 in 100 runs"."""
+    words = in_100(share)
+    return words if share in (0, 1) else f"{words} runs"
+
+
 def _out_of_100(share):
     """0.3 -> "30". A few runs never round down to "0"."""
     if 0 < share < 0.01:
@@ -44,6 +50,11 @@ def break_even_sentence(business, strategy, outside, answers):
     loss = break_even_loss(business, strategy, outside, answers)
     if loss is None:
         return None
+    if 0 < loss < 0.005:
+        return (
+            f"{strategy.name}: this beats changing nothing only if you lose almost "
+            f"no customers (fewer than about {loss * 100:.2g} of every 100)."
+        )
     if loss > 0:
         return (
             f"{strategy.name}: this beats changing nothing as long as you lose "
@@ -51,7 +62,8 @@ def break_even_sentence(business, strategy, outside, answers):
         )
 
     # Rounded up, because "at least 19" would be too few if 19.4 are needed.
-    gain = math.ceil(-loss * 100)
+    # The inner round stops an exact 10 becoming 11 through tiny computer errors.
+    gain = math.ceil(round(-loss * 100, 6))
     text = (
         f"{strategy.name}: you need at least {gain} more customers per 100 to do "
         "as well as changing nothing."
@@ -100,10 +112,7 @@ def comparison_sentence(outcome):
             f"{name} earned more than changing nothing more often than not "
             f"({how_often})."
         )
-    if share == 0:
-        how_often = "none of the runs"
-    else:
-        how_often += " runs"
+    how_often = _in_runs(share)
     if share >= 0.4:
         return (
             f"{name} against changing nothing: too close to call. It earned more "
@@ -116,7 +125,7 @@ def risk_sentence(outcome):
     """A chance of losing money above 20 in 100 is always shown (section 8)."""
     if outcome.chance_of_loss <= 0.2:
         return None
-    return f"Risk: {outcome.strategy} lost money in {in_100(outcome.chance_of_loss)} runs."
+    return f"Risk: {outcome.strategy} lost money in {_in_runs(outcome.chance_of_loss)}."
 
 
 def matters_most_sentence(name, rows):

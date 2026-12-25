@@ -17,6 +17,10 @@ from dataclasses import dataclass, fields, replace
 
 VAT_RATE = 0.05
 
+# Computers store decimals with tiny errors. Amounts closer than half a fils
+# (AED 0.005) are treated as equal, so an exact AED 0 is never called a loss.
+SAME_MONEY = 0.005
+
 HOLD = "hold"
 MATCH = "match"
 CUT = "cut"
@@ -120,7 +124,7 @@ class Month:
     staff_cost: float
     marketing: float
     profit: float
-    margin: float | None  # share of revenue (0.10 = 10%); None if no revenue
+    margin: float | None  # share of revenue (0.10 = 10%); None if revenue is about 0
 
 
 # ---------------------------------------------------------------- formulas
@@ -214,7 +218,7 @@ def _month(price, demand, capacity, cost_per_unit, fixed_costs, staff_cost, mark
         staff_cost=staff_cost,
         marketing=marketing,
         profit=profit,
-        margin=profit / revenue if revenue else None,
+        margin=profit / revenue if revenue >= SAME_MONEY else None,
     )
 
 

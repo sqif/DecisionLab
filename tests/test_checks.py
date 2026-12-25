@@ -318,3 +318,19 @@ def test_the_10_percent_warning_stays_until_the_prices_can_be_compared():
 def test_no_price_warning_without_a_file_or_a_price_change():
     assert price_warnings(10, None) == []
     assert price_warnings(0, (30, 40)) == []
+
+
+# ------------------------------------------------- step 9: trying to break it
+
+
+@pytest.mark.parametrize("field", NUMBERS)
+def test_absurdly_large_numbers_are_rejected(field):
+    # Numbers near the computer's limit became "infinity" and crashed the page.
+    errors, _ = check_inputs(replace(CAFE, **{field: 1e13}), OUTSIDE, ANSWERS, STRATEGIES)
+    assert any("too large" in message for message in errors)
+
+
+def test_a_marketing_question_about_less_than_a_dirham_is_rejected():
+    answers = replace(ANSWERS, marketing_question_amount=1e-308)
+    errors, _ = check_inputs(CAFE, OUTSIDE, answers, STRATEGIES)
+    assert any("must be 1 or more" in message for message in errors)

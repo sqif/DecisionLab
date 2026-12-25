@@ -369,7 +369,7 @@ def test_rows_left_out_are_reported():
     months = app.tabs[0].table[0].value
     assert months.loc["March 2024", "Used"] == "Yes, but rows were left out"
     assert months.loc["June 2024", "Used"] == "Yes"
-    assert "no readable date" in words
+    assert "no usable date" in words
     assert "cannot tell a copy from a second real sale" in words
 
 
@@ -435,3 +435,46 @@ def test_the_screen_says_the_file_is_not_saved():
     words = words_on(open_app().tabs[0])
     assert "not saved" in words
     assert "customer names" in words
+
+
+# ------------------------------------------------- step 9: trying to break it
+
+
+def test_an_absurd_number_gives_a_message_not_a_crash():
+    app = open_app()
+    set_number(app, "fixed_costs", 1e308)
+    assert "Fixed costs is too large." in error_text(app)
+
+
+def test_symbols_in_a_name_are_shown_as_typed():
+    # Two dollar signs used to turn the words between them into a formula.
+    app = open_app()
+    app.text_input(key="s2_name").set_value("1. Cut $5 or $6 *now*").run()
+    set_number(app, "s2_price_change", 30.0)
+    shown = r"1\. Cut \$5 or \$6 \*now\*"
+    assert f"{shown} earned more" in words_on(results_tab(app))
+    assert any(shown in warning.value for warning in app.warning)
+    # Tables read symbols as formatting too.
+    assert all(table.value.index[1] == shown for table in results_tab(app).table[:2])
+    assert shown in assumptions_tab(app).table[1].value.columns
+    assert f"Strategy: {shown}" in assumption_table(app)
+
+
+def test_strategies_called_today_do_not_crash_the_working():
+    app = open_app()
+    app.text_input(key="s2_name").set_value("Today").run()
+    app.text_input(key="s3_name").set_value("Today (strategy)").run()
+    assert not app.exception
+    columns = list(assumptions_tab(app).table[1].value.columns)
+    assert len(set(columns)) == 5
+
+
+def test_a_new_file_asks_the_vat_question_again():
+    app = upload(open_app())
+    app.radio(key="file_includes_vat").set_value(True).run()
+    upload(app, "fictional_sales_with_mistakes.csv")
+    assert app.radio(key="file_includes_vat").value is None
+
+
+def test_break_even_says_what_it_assumes():
+    assert "your likely supplier cost" in words_on(results_tab(open_app()))
