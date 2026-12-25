@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DECISIONLAB business map</title>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#10151f;--card:#1a2130;--line:#333d52;--ink:#f3efe6;--dim:#a3abbd;--in:#6fc3df;--out:#ff7a5c;--keep:#8ed39a;--pick:#ffd166;--head:"Bricolage Grotesque",Bahnschrift,sans-serif}
+*{margin:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 17px/1.5 "Atkinson Hyperlegible",Candara,sans-serif;padding:20px 16px 60px}
+main{max-width:1040px;margin:auto}
+h1,h2,.big{font-family:var(--head);font-weight:700}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:26px}h2{font-size:clamp(26px,4vw,38px);line-height:1.15;margin:26px 0 4px}p{color:var(--dim)}
+button{font:700 16px "Atkinson Hyperlegible",Candara,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 18px;cursor:pointer}
+button:hover{border-color:var(--pick)}:focus-visible{outline:3px solid var(--pick);outline-offset:3px}
+#map{position:relative;margin-top:18px;height:560px}
+#map svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.node{position:absolute;translate:-50% -50%;width:21%;min-width:150px;text-align:left;padding:10px 14px;font-weight:400;transition:border-color .2s,transform .2s,opacity .3s}
+.node span{display:block;font-size:14px;color:var(--dim)}.node b{display:block;font:700 26px var(--head)}
+.node small{display:block;font-size:13px;min-height:19px;color:var(--dim)}
+.edit{border-width:2px}.edit small::before{content:"Tap to change"}.edit small.d::before{content:none}
+.node.on{border-color:var(--pick);box-shadow:0 0 0 4px #ffd16633;transform:scale(1.06)}
+.res{cursor:default;border-radius:18px}#keep{border:3px solid var(--keep)}#keep b{font-size:34px;color:var(--keep)}
+.up{color:var(--keep)!important}.down{color:var(--out)!important}
+#panel{position:sticky;bottom:10px;z-index:2;background:var(--card);border:2px solid var(--pick);border-radius:16px;padding:14px 18px;display:flex;gap:14px 24px;align-items:center;flex-wrap:wrap;margin-top:14px}
+#panel .what{flex:1;min-width:220px}#panel strong{font:700 22px var(--head)}
+.step{display:flex;align-items:center;gap:12px}.step button{width:56px;height:56px;font-size:28px;padding:0;border-radius:50%}.step b{font:700 26px var(--head);min-width:120px;text-align:center}
+#say{font-size:20px;color:var(--ink);margin-top:16px;min-height:60px}
+#river{display:block;width:100%;height:76px;border-radius:12px;margin:10px 0}
+#key{display:flex;flex-wrap:wrap;gap:6px 26px;list-style:none;padding:0}#key b{font:700 24px var(--head);margin-right:6px}#key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px}
+@media(max-width:700px){#map{height:860px}.node{width:46%;min-width:0;padding:8px 10px}.node b{font-size:21px}#keep b{font-size:26px}#panel{position:static}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main>
+<header><div><h1>DECISIONLAB</h1><p>Mockup with a made-up business and placeholder maths.</p></div><button id="reset">Start over</button></header>
+<h2>Your business on one page</h2>
+<p>Money comes in at the top, goes out at the bottom, and what you keep is on the right. Tap a box with a thick border to change it.</p>
+<div id="map"><svg aria-hidden="true"></svg></div>
+<div id="panel"><div class="what"><strong id="pt"></strong><p id="pd"></p></div>
+<div class="step"><button id="less" aria-label="Less">−</button><b id="pv" aria-live="polite"></b><button id="more" aria-label="More">+</button></div></div>
+<p id="say" aria-live="polite"></p>
+<h2>Where every AED 100 goes</h2>
+<canvas id="river" role="img" aria-label="Money flowing, split between costs and what you keep"></canvas>
+<ul id="key"></ul>
+</main>
+<script>
+const $=id=>document.getElementById(id),f=n=>Math.round(n).toLocaleString("en-US"),calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const BASE={cust:4000,spend:21,cost:7,rent:22000,staff:5,mkt:2000};
+const EDIT={
+mkt:["Marketing","What you spend on advertising each month. More brings more customers, but each extra dirham brings a little less.",500,0,8000,v=>"AED "+f(v)],
+cust:["Customers","How many sales a normal month would bring at your current price and marketing.",200,200,12000,v=>f(v)],
+spend:["Average spend","What one customer spends each time. Raise it and some customers stop coming.",1,10,40,v=>"AED "+v],
+cost:["Cost per sale","What one sale costs you to make or deliver.",.5,1,20,v=>"AED "+v.toFixed(1)],
+rent:["Rent and bills","What you pay every month, busy or quiet.",1000,0,60000,v=>"AED "+f(v)],
+staff:["Staff","Each person costs AED 4,000 a month. With too few, you cannot serve everyone.",1,1,12,v=>v+(v===1?" person":" people")]};
+function calc(s){
+const want=Math.max(0,s.cust*(1-.8*(s.spend/21-1))*(1+.032*(s.mkt-2000)/1000*(s.mkt>6000?.7:1)));
+const served=Math.min(want,4500*(1+.2*(s.staff-5))),income=served*s.spend/1.05,goods=served*s.cost*1.1,staff=s.staff*4000,out=goods+s.rent+staff+s.mkt;
+return{served,lost:want-served,income,goods,staff,out,keep:income-out,swing:income*.052}}
+/* name: [x%, y%] wide, then [x%, y%] narrow */
+const POS={mkt:[12,8,25,6],cust:[12,40,75,6],spend:[38,8,25,21],income:[63,24,50,37],keep:[88,48,50,52],out:[63,72,50,67],cost:[12,72,25,83],rent:[38,92,75,83],staff:[38,60,50,95]};
+const LINKS=[["mkt","cust","in"],["spend","cust","in"],["spend","income","in"],["cust","income","in"],["staff","cust","in"],["income","keep","in"],["cost","out","out"],["rent","out","out"],["staff","out","out"],["out","keep","out"]];
+const RES={income:"Money in",out:"Money out",keep:"You keep, a typical month"};
+const map=$("map"),svg=map.firstElementChild,el={};
+for(const k in POS){const b=document.createElement(k in EDIT?"button":"div");b.className="node "+(k in EDIT?"edit":"res");b.id=k;b.style.background=k in EDIT?"":"var(--card)";if(!(k in EDIT))b.style.border=b.style.border||"1px solid var(--line)";
+if(k==="keep")b.style.border="";b.innerHTML="<span>"+(EDIT[k]?EDIT[k][0]:RES[k])+"</span><b></b><small></small>";if(k in EDIT)b.onclick=()=>pick(k);map.append(b);el[k]=b}
+const NS="http://www.w3.org/2000/svg",paths=LINKS.map(([a,b,t])=>{const mk=cls=>{const p=document.createElementNS(NS,"path");p.setAttribute("fill","none");svg.append(p);return p};const base=mk(),flow=mk();base.setAttribute("stroke","#333d52");flow.setAttribute("stroke",t==="in"?"#6fc3df":"#ff7a5c");flow.setAttribute("stroke-linecap","round");flow.setAttribute("stroke-dasharray","1 22");return{a,b,base,flow}});
+let S={...BASE},sel="spend",off=0,boost=0;
+function place(){
+const w=map.clientWidth,h=map.clientHeight,n=w<668;
+for(const k in POS){el[k].style.left=POS[k][n?2:0]+"%";el[k].style.top=POS[k][n?3:1]+"%"}
+for(const p of paths){const i=n?2:0,x1=POS[p.a][i]*w/100,y1=POS[p.a][i+1]*h/100,x2=POS[p.b][i]*w/100,y2=POS[p.b][i+1]*h/100,m=(x1+x2)/2;
+const d=n?`M${x1} ${y1}C${x1} ${(y1+y2)/2} ${x2} ${(y1+y2)/2} ${x2} ${y2}`:`M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}`;p.base.setAttribute("d",d);p.flow.setAttribute("d",d);p.base.style.display=p.flow.style.display=n&&p.a==="staff"&&p.b==="cust"?"none":""}}
+function draw(changed){
+const r=calc(S),b=calc(BASE);
+for(const k in POS){const[,num,small]=el[k].children;let now,was,val,bad=false;
+if(k in EDIT){now=S[k];was=BASE[k];val=EDIT[k][5](S[k]);bad=["cost","rent","staff","mkt"].includes(k)}else{now=r[k];was=b[k];val="AED "+f(r[k]);bad=k==="out"}
+if(k==="cust"){now=r.served;was=b.served;val=f(r.served)}
+num.textContent=val;const d=now-was,moved=Math.abs(d)>=.05;
+small.className=(k in EDIT?"d ":"")+(!moved?"":(d>0)!==bad?"up":"down");if(!moved&&k in EDIT)small.className="";
+small.textContent=moved?(d>0?"Up ":"Down ")+(Math.abs(d)<50?+Math.abs(d).toFixed(1):f(Math.abs(d)))+" from today":k==="keep"?"Bad "+f(r.keep-r.swing)+" · good "+f(r.keep+r.swing):"";
+if(k==="keep"){if(moved)small.textContent+=". Bad "+f(r.keep-r.swing)+", good "+f(r.keep+r.swing);num.style.color=r.keep<0?"var(--out)":""}}
+if(r.lost>1){const s=el.cust.lastChild;s.className="d down";s.textContent=f(r.lost)+" turned away: too few staff"}
+for(const p of paths){const money={income:r.income,out:r.out,goods:r.goods}[p.b];const v=p.b==="keep"?r[p.a==="income"?"income":"out"]:p.b==="out"?{cost:r.goods,rent:S.rent,staff:r.staff}[p.a]:p.b==="income"?r.income*.6:12000;
+const t=Math.max(3,Math.min(16,3+v/6000));p.base.setAttribute("stroke-width",t);p.flow.setAttribute("stroke-width",Math.max(3,t-3))}
+for(const k in EDIT)el[k].classList.toggle("on",k===sel);
+const e=EDIT[sel];$("pt").textContent=e[0];$("pd").textContent=e[1];$("pv").textContent=e[5](S[sel]);$("less").disabled=S[sel]<=e[3];$("more").disabled=S[sel]>=e[4];
+const d=r.keep-b.keep;$("say").textContent=Math.abs(d)<1?"This is today. You keep AED "+f(r.keep)+" in a typical month. Try tapping Average spend, then +.":"With this change you keep AED "+f(Math.abs(d))+(d>0?" more":" less")+" in a typical month than today.";
+if(changed)boost=1;
+const parts=[["Cost of what you sell",r.goods,"#ff7a5c"],["Rent and bills",S.rent,"#e05f8a"],["Staff",r.staff,"#b183e0"],["Marketing",S.mkt,"#e8a33d"],["You keep",Math.max(0,r.keep),"#8ed39a"]];
+const total=Math.max(r.income,r.out);river.parts=parts.map(([n,v,c])=>({n,c,share:v/total}));
+$("key").innerHTML=parts.map(([n,v,c])=>"<li><i style='background:"+c+"'></i><b>"+Math.round(100*v/(r.income||1))+"</b>"+n+"</li>").join("")+(r.keep<0?"<li class='down'>You spend more than comes in: AED "+f(-r.keep)+" short.</li>":"")}
+function pick(k){sel=k;draw()}
+function nudge(d){const e=EDIT[sel];S[sel]=Math.max(e[3],Math.min(e[4],+(S[sel]+d*e[2]).toFixed(2)));draw(true)}
+$("less").onclick=()=>nudge(-1);$("more").onclick=()=>nudge(1);$("reset").onclick=()=>{S={...BASE};sel="spend";draw(true)};
+const river={parts:[]},cv=$("river");
+function flow(){
+const w=cv.clientWidth,h=76,d=devicePixelRatio||1;if(cv.width!==Math.round(w*d)){cv.width=w*d;cv.height=h*d}const x=cv.getContext("2d");x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);
+let at=0;for(const p of river.parts){const pw=p.share*w;x.fillStyle=p.c;x.globalAlpha=.35;x.fillRect(at,0,Math.max(0,pw-2),h);x.globalAlpha=1;
+for(let i=0;i<pw*.35;i++){const px=at+((i*29.7+off*1.5)%Math.max(1,pw-6)),py=8+((i*47.3)%(h-16));x.fillRect(px,py+Math.sin((px+i)/18)*4,3,3)}at+=pw}}
+function loop(){if(!calm){off+=.5+boost*3;boost*=.97}paths.forEach(p=>p.flow.setAttribute("stroke-dashoffset",-off));flow();requestAnimationFrame(loop)}
+addEventListener("resize",()=>{place();draw()});place();draw();loop();
+</script></body></html>
