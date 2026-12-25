@@ -209,13 +209,17 @@ Demo café results now: change nothing 1,766 / 5,595 / 10,012; raise prices 10% 
 
 Listed in PLAN.md section 6 under "Details settled when it was built (step 8)". Also: with a price reaction from the file, the "much bigger than 10%" warning gives way to the "beyond the prices" one, and the note about price cuts being an assumption is hidden.
 
+## Decided by the owner after step 8 (recorded in PLAN.md section 1, built)
+
+- Strong seasons: the app asks for at least 52 full weeks instead of 26, and keeps the warning. A file of exactly one calendar year can fall one week short.
+
 ## Questions for the owner (nothing decided, current behaviour in brackets)
 
-1. **Seasons.** With strong seasons, the range from the file looks more certain than it is. In 1,000 fake files with sales swinging 15% up and down over the year, the true answer was outside the range 28 times in 100. Is a warning enough, or should the app also ask for a longer history or widen the range? (Warning only.)
-2. **Rows with no readable date** could belong to any month, so the app cannot tell which month to skip. Use the months anyway? (Used, with a warning.)
+1. **Rows with no readable date** could belong to any month, so the app cannot tell which month to skip. Use the months anyway? (Used, with a warning.)
 
 ## For step 9 to look at
 
+- 52 weeks does not fix seasons. In fake files with sales swinging 15% over the year and each of 3 prices held 18 weeks, the true answer was inside the range only 19 times in 100 (PLAN.md section 6). A wider range, or two years of data with seasons taken out, would need the owner's decision.
 - Quiet and busy months from the file already include the effect of past price changes. Using them together with the price reaction may count part of it twice.
 - A narrow range from data can give results such as "all of the runs", which sounds very sure.
 - Days with no row at all (a closed week, for example) are not noticed, so that week or month looks quiet.

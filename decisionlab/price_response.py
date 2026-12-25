@@ -12,7 +12,7 @@ import statistics
 from dataclasses import dataclass
 
 # The history must pass all of these, or the owner's own estimate is used.
-WEEKS_NEEDED = 26
+WEEKS_NEEDED = 52  # a whole year, so that every season is in it
 LEVELS_NEEDED = 3
 WEEKS_AT_A_LEVEL = 4  # in a row
 PRICE_SPREAD_NEEDED = 5  # %, highest level above the lowest

@@ -57,6 +57,12 @@ One more was decided: **where the project folder lives.** It was planned inside 
 | A month that lost rows | Skip it. Do not use its total | 6 |
 | Identical rows | Remove them only when they have a receipt number. Otherwise keep both and warn | 6 |
 
+**Decided after step 8 (25 December 2026):**
+
+| Question | Your decision | Where |
+|---|---|---|
+| Sales files with strong seasons | Ask for at least 52 full weeks, instead of 26. The warning stays | 6 |
+
 ---
 
 ## 2. How the app works, in one minute
@@ -386,7 +392,7 @@ An elasticity of −0.875 gives 8, the same number as in section 5.3. Low and hi
 
 **The estimate is used only if all of these are true.** Otherwise the app says why and uses the owner's answer:
 
-- at least 26 full weeks of sales
+- at least 52 full weeks of sales (your decision; it was 26 at first). One calendar year often holds only 51 full Monday-to-Sunday weeks, so a file needs slightly more than a year
 - at least 3 different price levels, each lasting at least 4 weeks (in a row)
 - highest price at least 5% above the lowest
 - the whole confidence interval says "higher price, fewer customers"
@@ -397,13 +403,16 @@ These cut-offs are my judgement, not a law. Step 8 tested them on 1,000 fake fil
 |---|---|---|---|
 | 104 weeks, 5% noise | 100% | 99% | 96% |
 | 104 weeks, 10% noise | 100% | 81% | 96% |
-| 26 weeks, 3 prices 10% apart | 96% | 52% | 94% |
-| 26 weeks, 3 prices 5% apart | 52% | 29% | 94% |
+| 52 weeks, 3 prices 10% apart | 100% | 72% | 96% |
+| 52 weeks, 3 prices 5% apart | 90% | 41% | 96% |
 | 104 weeks, price has **no** effect | 2% | – | – |
 | 104 weeks, **seasons** of ±15% | 100% | 34% | **72%** |
-| 26 weeks, seasons of ±15%, price has **no** effect | **23%** | – | – |
+| 52 weeks, seasons of ±15%, 3 prices changed every 9 weeks | 80% | 21% | **79%** |
+| 52 weeks, seasons of ±15%, 3 prices held 18 weeks each | 56% | 5% | **19%** |
+| The same, but price has **no** effect: changed every 9 weeks | **11%** | – | – |
+| The same, but price has **no** effect: held 18 weeks each | **40%** | – | – |
 
-So the shortest history allowed gives a rough answer, but its range is honest about that. Seasons are the real weak spot: the range looks more certain than it is. The app says so beside the estimate.
+So the shortest history allowed gives a rough answer, but its range is honest about that. Seasons are the real weak spot: the range looks more certain than it is. Asking for 52 weeks instead of 26 helps when prices change often (a price with no effect is wrongly used 11 times in 100, down from 23), but does not fix it. If each price was held through a different season, one year of sales cannot tell price from season. The app says so beside the estimate.
 
 **Details settled when it was built (step 8, can be changed):**
 

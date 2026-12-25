@@ -186,7 +186,7 @@ per unit ÷ new profit per unit.
 **11. Price response from a sales file.** The app adds up sales by week and finds the line
 that best fits ln(units) = start + elasticity × ln(price) + trend × week number. Customers
 lost per 100 from a 10% rise = 100 × (1 − 1.10 ^ elasticity). Low and high come from the 95%
-confidence interval. It is used only with at least 26 full weeks, at least 3 prices that each
+confidence interval. It is used only with at least 52 full weeks, at least 3 prices that each
 lasted 4 weeks in a row, a highest price at least 5% above the lowest, and a whole interval
 that says "higher price, fewer customers".
 """

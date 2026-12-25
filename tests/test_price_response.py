@@ -29,7 +29,7 @@ def from_file(**options):
     return estimate(report.weeks)
 
 
-def weeks_at(*prices, each=9, elasticity=-1.0):
+def weeks_at(*prices, each=18, elasticity=-1.0):
     """Weeks with no luck in them: units = 1,000 x price ^ elasticity."""
     listed = [price for price in prices for _ in range(each)]
     return [SalesWeek(n, 1000 * p**elasticity, p) for n, p in enumerate(listed)]
@@ -56,9 +56,9 @@ def test_it_is_found_in_nearly_every_made_up_file_not_one_lucky_one():
 
 
 def test_growth_over_time_is_not_mistaken_for_a_price_effect():
-    # Prices only go up, 20 to 24, while the business grows 1% a week. Just
+    # Prices only go up, 20 to 26, while the business grows 1% a week. Just
     # comparing price and sales would say that higher prices bring customers.
-    rows = fake_sales(prices=(20, 21, 22, 23, 24), weeks=40, growth=0.01, noise=0.002)
+    rows = fake_sales(prices=(20, 21, 22, 23, 24, 25, 26), weeks=56, growth=0.01, noise=0.002)
     weeks = read_sales("fake.csv", to_csv(rows).encode()).weeks
     too_simple = statistics.linear_regression(
         [math.log(week.price) for week in weeks],
@@ -117,23 +117,24 @@ def refused(weeks, words):
     return response
 
 
-def test_25_weeks_are_too_few_and_26_are_enough():
+def test_51_weeks_are_too_few_and_52_are_enough():
+    # The owner's decision: a whole year, so that every season is in it.
     weeks = weeks_at(20, 22, 21)
-    refused(weeks[:25], "too short: 25 full weeks")
-    assert estimate(weeks[:26]).usable
+    refused(weeks[:51], "too short: 51 full weeks")
+    assert estimate(weeks[:52]).usable
 
 
 def test_two_prices_are_too_few():
-    refused(weeks_at(20, 22, each=20), "too few price changes: 2 different prices")
+    refused(weeks_at(20, 22, each=30), "too few price changes: 2 different prices")
 
 
 def test_a_price_must_last_4_weeks_in_a_row():
-    three = [SalesWeek(n, 100 - p, p) for n, p in enumerate([20] * 13 + [22] * 13 + [21] * 3)]
+    three = [SalesWeek(n, 100 - p, p) for n, p in enumerate([20] * 26 + [22] * 26 + [21] * 3)]
     refused(three, "too few price changes")
-    four = [*three, SalesWeek(29, 79, 21)]
+    four = [*three, SalesWeek(55, 79, 21)]
     assert estimate(four).usable
     # Four single weeks at AED 21 are not four in a row.
-    prices = ([20] * 7 + [21]) * 4 + [22] * 8
+    prices = ([20] * 7 + [21]) * 4 + [22] * 28
     refused([SalesWeek(n, 100 - p, p) for n, p in enumerate(prices)], "too few price changes")
 
 
