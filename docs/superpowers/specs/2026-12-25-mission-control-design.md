@@ -10,6 +10,7 @@ The owner finds the Streamlit screens basic and outdated. They want something fu
 
 - Look: **Mission control**. Dark and futuristic, sliders, live readouts.
 - A normal web page, not Streamlit. Rewriting the maths is accepted.
+- The owner sees a visual of everything before it is finalised. Mockups: `docs/mockups/mission-control.html`.
 
 ## What the person sees (proposal)
 

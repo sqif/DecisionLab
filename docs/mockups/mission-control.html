@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DECISIONLAB mockups</title>
+<style>
+:root{--c:#22d3ee;--v:#a78bfa;--g:#34d399;--r:#fb7185;--mut:#8aa0c2}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -100px,#152a55,#060a16 60%) fixed,#060a16;color:#e8f4ff;font:15px/1.5 "Segoe UI",system-ui,sans-serif;padding:20px}
+main{max-width:900px;margin:auto}
+h1{letter-spacing:.3em;font-size:22px;margin:0;text-shadow:0 0 18px var(--c)}
+h2{font-size:13px;color:var(--mut);margin:34px 0 10px;font-weight:600}
+.s{background:rgba(13,22,44,.82);border:1px solid #1f3b66;border-radius:16px;padding:20px;box-shadow:0 0 30px rgba(34,211,238,.08)}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:130px}
+button{font:inherit;color:#e8f4ff;background:#10203f;border:1px solid #2b5188;border-radius:12px;padding:12px;cursor:pointer;transition:.2s}
+button:hover,button.on{border-color:var(--c);box-shadow:0 0 16px rgba(34,211,238,.45);transform:translateY(-2px)}
+.go{background:linear-gradient(90deg,#0891b2,#7c3aed);border:0;font-weight:600}
+input[type=range]{width:100%;accent-color:var(--c)}
+.tile{border:1px solid #1f3b66;border-radius:12px;padding:12px;background:#0a1328}
+.tile b{display:block;font-size:28px;font-weight:600}
+small,.m{color:var(--mut)}
+.tag{font-size:11px;border:1px solid var(--v);color:var(--v);border-radius:20px;padding:1px 8px}
+.bar{height:12px;border-radius:8px;background:#12213f;position:relative;margin:4px 0 12px}
+.bar i{position:absolute;top:0;bottom:0;border-radius:8px;background:linear-gradient(90deg,var(--v),var(--c));transition:.4s}
+.bar em{position:absolute;top:-3px;width:4px;height:18px;background:#fff;box-shadow:0 0 10px #fff;transition:.4s}
+table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid #1f3b66;text-align:right}td:first-child,th:first-child{text-align:left}
+.drop{border:2px dashed #2b5188;border-radius:12px;padding:26px;text-align:center}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main>
+<h1>DECISIONLAB</h1>
+<small>Mockups only. Numbers are placeholders from the fictional demo café. The maths is not connected.</small>
+
+<h2>1. Start</h2>
+<section class="s" style="text-align:center">
+<div style="font-size:26px">Test a business decision before you make it.</div>
+<p class="m">You are looking at a fictional demo café.</p>
+<div class="row"><button class="go">Play with the demo</button><button>Use my numbers</button></div>
+</section>
+
+<h2>2. Your numbers: one question at a time</h2>
+<section class="s">
+<small>Question 1 of 6 <span class="tag">Your estimate</span></small>
+<div style="font-size:22px;margin:8px 0">What do you charge for one visit?</div>
+<div style="font-size:44px;color:var(--c)">AED <span id="q">21</span></div>
+<input type="range" min="1" max="100" value="21" aria-label="Price" oninput="q.textContent=this.value">
+<div class="row" style="margin-top:12px"><button>Back</button><button class="go">Next</button></div>
+</section>
+
+<h2>3. Mission control: tap a move, then fine-tune</h2>
+<section class="s">
+<div class="row" id="moves">
+<button data-m="0,0,0" class="on">Change nothing</button><button data-m="10,0,0">Raise prices</button><button data-m="0,2000,0">Boost marketing</button><button data-m="5,1000,0">Small rise + marketing</button><button data-m="-10,0,0">Cut prices</button><button data-m="0,0,1">Hire one person</button></div>
+<div class="row" style="margin:16px 0">
+<label>Price <span id="pl"></span><input type="range" id="p" min="-10" max="20" value="0"></label>
+<label>Marketing <span id="ml"></span><input type="range" id="k" min="0" max="4000" step="250" value="0"></label>
+<label>Staff <span id="sl"></span><input type="range" id="t" min="-2" max="2" value="0"></label></div>
+<div class="row">
+<div class="tile"><small>Typical month profit, AED</small><b id="ty" style="color:var(--c);font-size:42px"></b></div>
+<div class="tile"><small>Bad month</small><b id="bd" style="color:var(--r)"></b><small>Good month</small><b id="gd" style="color:var(--g)"></b></div>
+<div class="tile" style="text-align:center"><svg viewBox="0 0 120 70" width="150" role="img" aria-label="Chance of beating doing nothing"><path d="M10 62A50 50 0 0 1 110 62" fill="none" stroke="#12213f" stroke-width="10"/><path id="arc" d="M10 62A50 50 0 0 1 110 62" fill="none" stroke="#34d399" stroke-width="10" stroke-dasharray="157" style="transition:.4s"/><text id="ch" x="60" y="60" text-anchor="middle" fill="#fff" font-size="20"></text></svg><br><small>months that beat doing nothing</small></div></div>
+<p style="margin:14px 0 4px"><small>Range from bad to good month</small></p><div class="bar"><i id="ri"></i><em id="re"></em></div>
+<div id="say" aria-live="polite" style="border-left:3px solid var(--c);padding-left:10px"></div>
+<div class="row" style="margin-top:12px"><button>Losing money: <span id="lo"></span> in 100</button><button class="go">Pin this to compare</button></div>
+</section>
+
+<h2>4. What matters most</h2>
+<section class="s">
+How busy the month is<div class="bar"><i style="left:0;width:92%"></i></div>
+How customers react to your price<div class="bar"><i style="left:0;width:55%"></i></div>
+Supplier costs<div class="bar"><i style="left:0;width:34%"></i></div>
+</section>
+
+<h2>5. Compare pinned moves</h2>
+<section class="s"><table>
+<tr><th>Move</th><th>Bad</th><th>Typical</th><th>Good</th><th>Beats nothing</th></tr>
+<tr><td>Change nothing</td><td>1,766</td><td>5,595</td><td>10,012</td><td>-</td></tr>
+<tr><td>Raise prices 10%</td><td>3,004</td><td>7,653</td><td>12,828</td><td>82 in 100</td></tr>
+<tr><td>Boost marketing</td><td>2,508</td><td>6,729</td><td>9,560</td><td>73 in 100</td></tr>
+<tr><td>Small rise + marketing</td><td>3,407</td><td>7,667</td><td>12,572</td><td>95 in 100</td></tr></table></section>
+
+<h2>6. Under the hood (closed until you open it)</h2>
+<section class="s"><details><summary>Change the assumptions</summary>
+<p>If prices rise 10%, how many of every 100 customers leave? <span class="tag">Your estimate</span></p>
+<div class="row"><label>Low: 4<input type="range" value="4" max="50" aria-label="Low"></label><label>Likely: 8<input type="range" value="8" max="50" aria-label="Likely"></label><label>High: 20<input type="range" value="20" max="50" aria-label="High"></label></div>
+<p class="m">Also here: competitors, supplier costs, the sums for one month, formulas and limits.</p></details></section>
+
+<h2>7. Your sales file (optional)</h2>
+<section class="s"><div class="drop">Drop a CSV or Excel file here<br><small>It stays on your device.</small></div>
+<p><span class="tag">From your data</span> A 10% price rise goes with losing about 10 of every 100 customers.<br><small>A pattern in past sales. It does not prove price caused the change.</small></p></section>
+</main>
+<script>
+const f=n=>Math.round(n).toLocaleString("en-US");
+function draw(){
+const a=+p.value,m=+k.value,s=+t.value;
+const ty_=5595+a*205-Math.max(0,a-12)*260+m*.57-m*m*.00009-Math.abs(s)*2200;
+const b=ty_-3900-Math.abs(a)*40,g=ty_+4400+a*75;
+const same=!a&&!m&&!s,c=Math.max(2,Math.min(98,50+(ty_-5595)/45));
+pl.textContent=(a>0?"+":"")+a+"%";ml.textContent="+AED "+f(m);sl.textContent=(s>0?"+":"")+s;
+ty.textContent=f(ty_);bd.textContent=f(b);gd.textContent=f(g);
+ch.textContent=same?"-":Math.round(c);arc.style.strokeDashoffset=same?157:157*(1-c/100);
+const x=v=>Math.max(0,Math.min(100,(v+4000)/220));
+ri.style.left=x(b)+"%";ri.style.width=(x(g)-x(b))+"%";re.style.left=x(ty_)+"%";
+lo.textContent=Math.max(1,Math.min(95,Math.round(8-b/500)));
+say.textContent=same?"This is today. Tap a move to try something.":ty_>5595?"A typical month earns AED "+f(ty_-5595)+" more than today. It is still not certain.":"A typical month earns AED "+f(5595-ty_)+" less than today.";
+}
+[p,k,t].forEach(e=>e.oninput=()=>{moves.querySelectorAll("button").forEach(b=>b.classList.remove("on"));draw()});
+moves.querySelectorAll("button").forEach(b=>b.onclick=()=>{[p.value,k.value,t.value]=b.dataset.m.split(",");moves.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));draw()});
+draw();
+</script>
+</body></html>
