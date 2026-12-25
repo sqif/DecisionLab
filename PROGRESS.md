@@ -2,7 +2,7 @@
 
 Read this first in every new chat. Then read only the parts of `PLAN.md` that the step needs.
 
-**Now:** step 2 is done except the live page, which waits for the owner's Streamlit sign-in (25 December 2026). Steps 3 to 9 are done. No questions are open. Step 10 is next.
+**Now:** all 10 steps are built (25 December 2026). Two things wait for the owner: putting the app online (`DEPLOY.md`) and a real owner trying it (`OWNER_FEEDBACK.md`).
 
 ## Steps
 
@@ -17,7 +17,7 @@ Read this first in every new chat. Then read only the parts of `PLAN.md` that th
 | 7 | Sales file upload, checks, fake data | Sonnet 5.6 | **Done** |
 | 8 | Price response from sales data | Opus 5.6 | **Done** |
 | 9 | Review maths and claims, try to break it | Opus 5.6 | **Done** |
-| 10 | Polish, deploy, README, learning guide, feedback form | Sonnet 5.6 | Next |
+| 10 | Polish, deploy, README, learning guide, feedback form | Sonnet 5.6 | **Done, except the live page** |
 
 ## Done in step 1
 
@@ -277,6 +277,20 @@ Small choices made here (can be changed):
 
 Checked: all 442 tests pass, 3 of them new. No questions are open.
 
-## Next: step 10 (new chat, Sonnet 5.6)
+## Done in step 10 (25 December 2026)
 
-Polish, deploy, README, learning guide, owner feedback form.
+- Looked at in a browser at phone (375 wide) and laptop (1280 wide) size, in the light and dark themes. No sideways page scrolling at phone width.
+- One polish: the lines in the range charts were faint on the dark theme, so they are stronger now.
+- `README.md`, `LEARNING_GUIDE.md`, `OWNER_FEEDBACK.md` (invitation, 5 questions, empty record) and `DEPLOY.md`.
+- Checked: all 442 tests pass. A fresh copy with only `requirements.txt` installed opened the page with no errors.
+- The GitHub repository is still private.
+
+**Not tested:** a real phone, the live website, several people at once, files near the 10 MB limit, real sales data. The sales-file upload was not repeated in the browser in this step.
+
+## Waiting for the owner
+
+1. Put the app online: follow `DEPLOY.md`, then check the live link.
+2. Choose whether the app is public or private.
+3. Send the invitation in `OWNER_FEEDBACK.md` to one local owner, and record what they say.
+
+The brief's "Done" list: live link and real owner are still open. The rest is done.

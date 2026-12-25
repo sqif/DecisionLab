@@ -57,7 +57,7 @@ def range_chart(outcomes, measure, percent=False):
         alt.Tooltip(f"{case}:Q", title=case.capitalize(), format=number)
         for case in ("bad", "typical", "good")
     ]
-    lines = base.mark_rule(strokeWidth=6, opacity=0.45, color=COLOUR).encode(
+    lines = base.mark_rule(strokeWidth=6, opacity=0.65, color=COLOUR).encode(
         x=alt.X("bad:Q", axis=axis), x2="good:Q", tooltip=tooltip
     )
     dots = base.mark_point(filled=True, size=130, opacity=1, color=COLOUR).encode(
