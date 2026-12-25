@@ -285,6 +285,36 @@ def test_a_price_inside_the_sales_file_is_not_warned():
     assert price_warnings(5, (19, 21)) == []  # 21 exactly is inside
 
 
+def data_warnings(price_change, price_seen):
+    strategies = [Strategy("Change nothing"), Strategy("New price", price_change=price_change)]
+    return check_inputs(
+        replace(CAFE, capacity=9000),
+        OUTSIDE,
+        ANSWERS,
+        strategies,
+        price_seen=price_seen,
+        response_from_data=True,
+    )[1]
+
+
+def test_a_price_beyond_the_data_is_called_a_guess():
+    # Demo price without VAT is 20. Up 50% is 30, and the data stops at 24.
+    assert data_warnings(50, (20, 24)) == [
+        "New price: AED 30.00 without VAT is beyond the prices your sales file could "
+        "learn from (AED 20.00 to 24.00). How customers react there is a guess, not "
+        "something your data shows."
+    ]
+
+
+def test_a_big_change_inside_the_data_needs_no_warning():
+    # 30% up is 26: far more than the 10% question, but the file has seen it.
+    assert data_warnings(30, (18, 27)) == []
+
+
+def test_the_10_percent_warning_stays_until_the_prices_can_be_compared():
+    assert any("much bigger than the 10%" in w for w in data_warnings(30, None))
+
+
 def test_no_price_warning_without_a_file_or_a_price_change():
     assert price_warnings(10, None) == []
     assert price_warnings(0, (30, 40)) == []

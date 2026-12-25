@@ -49,6 +49,14 @@ One more was decided: **where the project folder lives.** It was planned inside 
 | Which unknowns can you research, for "the biggest unknown you can research" | The customer questions and supplier costs, not how busy the month is | 8 |
 | A change that is never worse but often only equal | "Never earned less than changing nothing; earned more in X of 100 runs." | 8 |
 
+**Decided after step 7, built in step 8 (25 December 2026):**
+
+| Question | Your decision | Where |
+|---|---|---|
+| Dates written like 05/06/2026 | Day first: 5 June | 6 |
+| A month that lost rows | Skip it. Do not use its total | 6 |
+| Identical rows | Remove them only when they have a receipt number. Otherwise keep both and warn | 6 |
+
 ---
 
 ## 2. How the app works, in one minute
@@ -358,11 +366,11 @@ In plain words: "How busy the month is matters most. After that, it is how many 
 
 **Columns needed:** date, units sold, and either price or revenue. If only revenue is given, price = revenue ÷ units. The owner says whether these include VAT.
 
-**Checks, each with a plain message:** missing columns, unreadable dates, missing or negative values, duplicate rows and an empty file. Nothing is silently fixed: the app says how many rows it left out and why.
+**Checks, each with a plain message:** missing columns, unreadable dates, missing or negative values, duplicate rows and an empty file. Nothing is silently fixed: the app says how many rows it left out and why. Identical rows are left out only if they have a receipt number. Without one they are kept, with a warning, because two real sales can look the same (your decision).
 
-**What it fills in:** normal month = the median (middle) full month; quiet and busy = the lowest and highest full months, if there are at least 6. These are labelled "From your data". The owner can overwrite them, and the label then changes to "Your estimate". Removing the file puts the earlier numbers back.
+**What it fills in:** normal month = the median (middle) full month; quiet and busy = the lowest and highest full months, if there are at least 6. A month that lost rows is skipped, because its total would be too low (your decision). These are labelled "From your data". The owner can overwrite them, and the label then changes to "Your estimate". Removing the file puts the earlier numbers back.
 
-**Details settled when it was built (step 7, can be changed):** CSV or .xlsx (first sheet only). Column names: date, units sold (or units), price or revenue. Dates written in numbers are read day first, so 05/06/2026 is 5 June (your decision). A full month is one the file starts on or before and ends on or after. A repeated row is one identical in every column.
+**Details settled when it was built (step 7, can be changed):** CSV or .xlsx (first sheet only). Column names: date, units sold (or units), price or revenue. Dates written in numbers are read day first, so 05/06/2026 is 5 June (your decision). A full month is one the file starts on or before and ends on or after. A repeated row is one identical in every column. A receipt column is one called receipt, invoice, order, transaction or bill, alone or with "number", "no", "id" or "#".
 
 ### Estimating price response
 
@@ -379,13 +387,32 @@ An elasticity of −0.875 gives 8, the same number as in section 5.3. Low and hi
 **The estimate is used only if all of these are true.** Otherwise the app says why and uses the owner's answer:
 
 - at least 26 full weeks of sales
-- at least 3 different price levels, each lasting at least 4 weeks
+- at least 3 different price levels, each lasting at least 4 weeks (in a row)
 - highest price at least 5% above the lowest
 - the whole confidence interval says "higher price, fewer customers"
 
-These cut-offs are my judgement, not a law. Step 8 will test them on fake data.
+These cut-offs are my judgement, not a law. Step 8 tested them on 1,000 fake files each (hidden elasticity −1.2 unless it says otherwise):
 
-**Always shown beside it:** "This is a pattern in your past sales. It does not prove that price caused the change. Ramadan, summer, holidays, promotions or a new competitor could also explain it." Weeks when the business was full also hide real demand, and the app will mention that.
+| Fake history | Estimate used | Within 0.2 of the truth | Truth inside low–high |
+|---|---|---|---|
+| 104 weeks, 5% noise | 100% | 99% | 96% |
+| 104 weeks, 10% noise | 100% | 81% | 96% |
+| 26 weeks, 3 prices 10% apart | 96% | 52% | 94% |
+| 26 weeks, 3 prices 5% apart | 52% | 29% | 94% |
+| 104 weeks, price has **no** effect | 2% | – | – |
+| 104 weeks, **seasons** of ±15% | 100% | 34% | **72%** |
+| 26 weeks, seasons of ±15%, price has **no** effect | **23%** | – | – |
+
+So the shortest history allowed gives a rough answer, but its range is honest about that. Seasons are the real weak spot: the range looks more certain than it is. The app says so beside the estimate.
+
+**Details settled when it was built (step 8, can be changed):**
+
+- Weeks run Monday to Sunday. A week that lost rows, or that the file covers only partly, is skipped. Free and zero-sale rows are ignored.
+- A week's price is the average paid. Weekly prices within 1% of each other count as one level.
+- The answers are rounded to one decimal, such as 10.8 customers lost per 100.
+- All three answers must still be the file's own for the price reaction to be called "From your data".
+
+**Always shown beside it:** "This is a pattern in your past sales. It does not prove that price caused the change. Ramadan, summer, holidays, promotions or a new competitor could also explain it." Weeks when the business was full also hide real demand, and the app mentions that. It also says that with strong seasons the true answer can lie well outside the range.
 
 **Fake-data test:** I create 104 weeks of sales with a hidden elasticity of −1.2, prices from AED 20 to 24 and 5% random noise. The app must recover it **within 0.2**. In a trial of 1,000 fake files, 98.7% landed inside that margin. With noise doubled to 10%, only 79% did, so messy data really does give weaker answers.
 
@@ -405,7 +432,8 @@ These cut-offs are my judgement, not a law. Step 8 will test them on fake data.
 **Allowed, with a warning:**
 
 - a price change beyond ±20% when there is no data, because the question was about 10%
-- a price outside the range seen in the sales file
+- a price outside the range seen in the sales file. If the price reaction comes from the file, this replaces the ±20% warning, and only prices that lasted 4 weeks count
+- a price reaction from the file, but no answer yet on whether its prices include VAT
 - extra marketing above 3 times the amount in the question
 - net price below cost per unit ("You lose money on every sale")
 - net price exactly equal to cost per unit ("You earn nothing on each sale")

@@ -5,6 +5,8 @@ from pathlib import Path
 from streamlit.testing.v1 import AppTest
 
 from decisionlab import demo
+from decisionlab.fakedata import fake_sales, to_csv
+from decisionlab.price_response import answers, estimate
 from decisionlab.salesfile import read_sales, suggestions
 from decisionlab.simulate import compare
 
@@ -330,7 +332,9 @@ def label(app, key):
 
 def test_uploading_fills_the_sales_numbers_and_labels_them():
     app = upload(open_app())
-    expected = suggestions(read_sales("x.csv", (SAMPLES / "fictional_sales.csv").read_bytes()))
+    report = read_sales("x.csv", (SAMPLES / "fictional_sales.csv").read_bytes())
+    expected = {**suggestions(report), **answers(estimate(report.weeks))}
+    assert len(expected) == 6
     for key, value in expected.items():
         assert app.number_input(key=key).value == value
         assert label(app, key).endswith("From your data")
@@ -361,7 +365,9 @@ def test_rows_left_out_are_reported():
     app = upload(open_app(), "fictional_sales_with_mistakes.csv")
     words = words_on(app.tabs[0])
     assert "left out" in words
-    assert "repeated row" in words
+    assert "not used: March 2024, April 2024, May 2024" in words
+    assert "no readable date" in words
+    assert "cannot tell a copy from a second real sale" in words
 
 
 def test_a_bad_file_says_why_and_changes_nothing():
@@ -372,10 +378,54 @@ def test_a_bad_file_says_why_and_changes_nothing():
 
 def test_the_price_warning_appears_once_vat_is_answered():
     app = upload(open_app())
-    assert not any("sales file" in w.value for w in app.warning)
+    assert any("say whether the prices in your sales file include VAT" in w.value for w in app.warning)
     set_number(app, "s2_price_change", 20.0)
     app.radio(key="file_includes_vat").set_value(True).run()
-    assert any("outside the prices in your sales file" in w.value for w in app.warning)
+    assert any("beyond the prices your sales file" in w.value for w in app.warning)
+
+
+PRICE_ROW = "Customers lost per 100 if you raise prices 10% (low / likely / high)"
+PROOF = "does not prove that price caused"
+
+
+def test_the_price_answer_comes_from_the_file_with_its_limit():
+    app = upload(open_app())
+    assert label(app, "lost_if_price_up_10_likely").endswith("From your data")
+    assert assumption_table(app)[PRICE_ROW][1] == "From your data"
+    for tab in app.tabs[:3]:
+        assert PROOF in words_on(tab)
+    assert "react to price also comes from it" in words_on(results_tab(app))
+
+
+def test_a_price_cut_is_not_an_assumption_when_the_data_covers_it():
+    app = upload(open_app())
+    set_number(app, "s2_price_change", -5.0)
+    assert "for a price cut is an assumption" not in words_on(results_tab(app))
+
+
+def test_typing_over_one_price_answer_makes_it_your_estimate():
+    app = upload(open_app())
+    set_number(app, "lost_if_price_up_10_high", 30.0)
+    assert assumption_table(app)[PRICE_ROW][1] == "Your estimate"
+    assert "including how customers react to price, is your" in words_on(results_tab(app))
+    assert PROOF not in words_on(results_tab(app))
+
+
+def test_a_short_history_keeps_your_estimate_and_says_why():
+    app = upload(open_app(), data=to_csv(fake_sales(weeks=20)).encode())
+    assert app.number_input(key="lost_if_price_up_10_likely").value == 8
+    assert label(app, "lost_if_price_up_10_likely").endswith("Your estimate")
+    for tab in app.tabs[:2]:
+        assert "the history is too short: 20 full weeks" in words_on(tab)
+    assert PROOF not in words_on(results_tab(app))
+
+
+def test_removing_the_file_brings_the_price_answer_back():
+    app = upload(open_app())
+    app.file_uploader[0].set_value(None).run()
+    assert not app.exception
+    assert app.number_input(key="lost_if_price_up_10_likely").value == 8
+    assert PROOF not in words_on(app.tabs[1])
 
 
 def test_the_screen_says_the_file_is_not_saved():

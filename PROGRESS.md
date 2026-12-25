@@ -2,7 +2,7 @@
 
 Read this first in every new chat. Then read only the parts of `PLAN.md` that the step needs.
 
-**Now:** step 2 is done except the live page, which waits for the owner's Streamlit sign-in (25 December 2026). Steps 3 to 7 are done, with questions open from step 7 (below). Step 8 is next.
+**Now:** step 2 is done except the live page, which waits for the owner's Streamlit sign-in (25 December 2026). Steps 3 to 8 are done, with questions open from step 8 (below). Step 9 is next.
 
 ## Steps
 
@@ -14,9 +14,9 @@ Read this first in every new chat. Then read only the parts of `PLAN.md` that th
 | 4 | Input screens and demo café | Sonnet 5.6 | **Done** |
 | 5 | 5,000-run simulation and "what matters most" | Opus 5.6 | **Done** |
 | 6 | Charts and strategy comparison | Sonnet 5.6 | **Done** |
-| 7 | Sales file upload, checks, fake data | Sonnet 5.6 | **Done**, questions open |
-| 8 | Price response from sales data | Opus 5.6 | Next |
-| 9 | Review maths and claims, try to break it | Opus 5.6 | Not started |
+| 7 | Sales file upload, checks, fake data | Sonnet 5.6 | **Done** |
+| 8 | Price response from sales data | Opus 5.6 | **Done**, questions open |
+| 9 | Review maths and claims, try to break it | Opus 5.6 | Next |
 | 10 | Polish, deploy, README, learning guide, feedback form | Sonnet 5.6 | Not started |
 
 ## Done in step 1
@@ -186,14 +186,40 @@ Demo café results now: change nothing 1,766 / 5,595 / 10,012; raise prices 10% 
 - Only .xlsx for Excel, not the old .xls, and only the first sheet.
 - Removing the file puts back the numbers that were there, except ones typed over.
 - The biggest researchable unknown is named once for each strategy.
-- The "much bigger than 10%" warning still shows with a file, because price response does not come from the file yet.
 - On a phone, the wide "working" table scrolls sideways inside its box.
+
+## Decided by the owner after step 7 (recorded in PLAN.md section 1)
+
+1. Dates like 05/06/2026 are read day first: 5 June. (Built and committed in the step 7 chat.)
+2. A month that lost rows is skipped, and its total is not used.
+3. Identical rows are removed only when they have a receipt number. Otherwise all are kept, with a warning.
+
+## Done in step 8
+
+- Decisions 2 and 3 above, with tests.
+- `decisionlab/price_response.py`: finds the price reaction in a sales file (PLAN.md section 6) and fills in the low, likely and high answers, labelled "From your data".
+- If the history is too short, has too few price changes, or shows no clear pattern, the app says why and keeps your estimate.
+- The caution that a pattern is not proof shows beside the estimate on "Your business", "What could change" and "Results".
+- A warning when a new price is beyond the prices that lasted in the file. It needs the VAT answer, and the app asks for it.
+- The fake file hides -1.2. The app finds it within the stated margin of 0.2, and in at least 95 of 100 other fake files. The maths also matches a separate calculation with numpy.
+- Checked: all 386 tests pass. 23 deliberate mistakes were put into a copy of the code, and the tests caught all 23.
+- Looked at in a browser at laptop and phone width, dark theme, with the "mistakes" file. The too-short message and Excel files were checked by automatic tests only. Not tried on a real phone.
+
+## Small choices made in step 8 (can be changed)
+
+Listed in PLAN.md section 6 under "Details settled when it was built (step 8)". Also: with a price reaction from the file, the "much bigger than 10%" warning gives way to the "beyond the prices" one, and the note about price cuts being an assumption is hidden.
 
 ## Questions for the owner (nothing decided, current behaviour in brackets)
 
-1. **A month that lost rows** has a total that may be too low. Still use it? (Used, with a warning naming the month.)
-2. **Repeated rows.** The plan leaves out identical rows. In a file with one row per sale and no receipt number, real sales look identical and would be lost. (Left out and counted.)
+1. **Seasons.** With strong seasons, the range from the file looks more certain than it is. In 1,000 fake files with sales swinging 15% up and down over the year, the true answer was outside the range 28 times in 100. Is a warning enough, or should the app also ask for a longer history or widen the range? (Warning only.)
+2. **Rows with no readable date** could belong to any month, so the app cannot tell which month to skip. Use the months anyway? (Used, with a warning.)
 
-## Next: step 8 (new chat, Opus 5.6)
+## For step 9 to look at
 
-Estimate price response from the sales file (PLAN.md section 6). Then the "much bigger than 10%" warning and the Results note need another look.
+- Quiet and busy months from the file already include the effect of past price changes. Using them together with the price reaction may count part of it twice.
+- A narrow range from data can give results such as "all of the runs", which sounds very sure.
+- Days with no row at all (a closed week, for example) are not noticed, so that week or month looks quiet.
+
+## Next: step 9 (new chat, Opus 5.6)
+
+Review the maths and claims, and try to break the app.

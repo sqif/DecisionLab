@@ -18,16 +18,21 @@ WEEKLY_UNITS_AT_22 = 920  # about 4,000 a month, like the demo cafe
 FIRST_DAY = date(2024, 1, 1)  # a Monday
 
 
-def fake_sales(weeks=104, elasticity=ELASTICITY, noise=0.05, seed=2026):
-    """(day, units sold, price) for every day. noise=0.05 means about 5%."""
+def fake_sales(
+    weeks=104, elasticity=ELASTICITY, noise=0.05, seed=2026, prices=PRICES, growth=0
+):
+    """(day, units sold, price) for every day.
+
+    noise=0.05 means about 5%. growth=0.003 means about 0.3% more every week.
+    """
     luck = random.Random(seed)
     rows = []
     for week in range(weeks):
-        price = PRICES[week // WEEKS_AT_EACH_PRICE % len(PRICES)]
+        price = prices[week // WEEKS_AT_EACH_PRICE % len(prices)]
         weekly = (
             WEEKLY_UNITS_AT_22
             * (price / 22) ** elasticity
-            * math.exp(luck.gauss(0, noise))
+            * math.exp(luck.gauss(0, noise) + growth * week)
         )
         total = round(weekly)
         for day in range(7):
@@ -48,7 +53,8 @@ if __name__ == "__main__":
     good = to_csv(fake_sales())
     (folder / "fictional_sales.csv").write_text(good, encoding="utf-8", newline="\n")
 
-    # The same data with one mistake of each kind, to see the messages.
+    # The same data with one mistake of each kind, to see the messages. The
+    # repeated row is kept, because the file has no receipt numbers.
     lines = good.splitlines()
     lines[40] = lines[40].replace("2024-02-09", "30/02/2024")  # no such day
     lines[75] = ",".join([lines[75].split(",")[0], "", lines[75].split(",")[2]])

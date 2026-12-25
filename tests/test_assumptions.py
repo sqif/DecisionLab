@@ -50,6 +50,12 @@ def test_a_value_from_the_sales_file_is_labelled():
     assert listed["Units wanted in a quiet month"][1] == "Your estimate"
 
 
+def test_a_price_answer_from_the_sales_file_is_labelled():
+    listed = rows(from_data={"lost_if_price_up_10"})
+    name = "Customers lost per 100 if you raise prices 10% (low / likely / high)"
+    assert listed[name][1] == "From your data"
+
+
 def test_the_working_uses_the_likely_answers():
     # PLAN.md section 5.8: net price 22, 3,680 customers, revenue 80,960.
     columns, lines = working_rows(CAFE, OUTSIDE, ANSWERS, STRATEGIES)

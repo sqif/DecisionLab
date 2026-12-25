@@ -24,6 +24,7 @@ from decisionlab.explain import (
     researchable_sentence,
     risk_sentence,
 )
+from decisionlab import price_response
 from decisionlab.form import (
     MAX_STRATEGIES,
     POINTS,
@@ -32,6 +33,7 @@ from decisionlab.form import (
     from_data,
     questions_in_use,
     read_form,
+    response_from_data,
     undo_sales,
 )
 from decisionlab.salesfile import (
@@ -77,10 +79,21 @@ def read_upload():
     if uploaded is None:
         undo_sales(st.session_state)
         st.session_state["sales"] = None
+        st.session_state["price_response"] = None
         return
     report = read_sales(uploaded.name, uploaded.getvalue())
+    response = None if report.problem else price_response.estimate(report.weeks)
     st.session_state["sales"] = report
-    fill_from_sales(st.session_state, suggestions(report))
+    st.session_state["price_response"] = response
+    fill_from_sales(
+        st.session_state, {**suggestions(report), **price_response.answers(response)}
+    )
+
+
+def month_use(month):
+    if not month.full:
+        return "No, part month"
+    return "No, rows were left out" if month.lost_rows else "Yes"
 
 
 def sales_file_section():
@@ -94,7 +107,9 @@ def sales_file_section():
     st.caption(
         "Please remove customer names first. The file is sent to the computer "
         "that runs this app and read in its memory. It is not saved. Write dates "
-        "like 31/01/2026 (day first), 2026-01-31 or 31 Jan 2026. Only the first sheet of an Excel file is read."
+        "like 31/01/2026 (day first), 2026-01-31 or 31 Jan 2026. If one row "
+        "is one sale, add a receipt number column so that copies can be told from "
+        "real sales. Only the first sheet of an Excel file is read."
     )
     report = st.session_state.get("sales")
     if report is None:
@@ -111,21 +126,34 @@ def sales_file_section():
         return
     if report.months_missing_rows:
         st.warning(
-            "Rows were left out of these months, so their totals may be too low: "
-            f"{', '.join(report.months_missing_rows)}."
+            "These months lost rows, so their totals would be too low and they are "
+            f"not used: {', '.join(report.months_missing_rows)}."
+        )
+    if report.unknown_day:
+        st.warning(
+            f"Rows left out with no readable date: {report.unknown_day:,}. The app "
+            "cannot tell which month they belong to, so a month's total may be too "
+            "low."
+        )
+    if report.repeats_kept:
+        st.warning(
+            f"Rows identical to an earlier row: {report.repeats_kept:,}. There is "
+            "no receipt number, so the app cannot tell a copy from a second real "
+            "sale. All were kept. If they are copies, remove them from "
+            "the file and upload it again."
         )
 
-    full = sum(month.full for month in report.months)
+    full = sum(month.used for month in report.months)
     found = suggestions(report)
     if not found:
         st.info(
-            "The file has no full month with sales, so no numbers were filled in. "
-            "A full month means the file starts on or before its first day and "
-            "ends on or after its last day."
+            "The file has no full month that can be used, so no monthly sales were "
+            "filled in. A full month means the file starts on or before its first "
+            "day, ends on or after its last day, and no rows of it were left out."
         )
     else:
         text = (
-            f"Read {report.rows_used:,} rows with {full} full months. The normal "
+            f"Read {report.rows_used:,} rows with {full} full months that can be used. The normal "
             "month below is the middle one."
         )
         if full >= MONTHS_FOR_QUIET_AND_BUSY:
@@ -141,13 +169,20 @@ def sales_file_section():
         st.table(
             pd.DataFrame(
                 [
-                    [f"{m.units:,.0f}", f"{m.rows:,}", "Yes" if m.full else "No, part month"]
+                    [f"{m.units:,.0f}", f"{m.rows:,}", month_use(m)]
                     for m in report.months
                 ],
                 index=[m.name for m in report.months],
                 columns=["Units sold", "Rows", "Used"],
             )
         )
+
+    st.markdown("**How customers reacted to price**")
+    response = st.session_state["price_response"]
+    st.write(price_response.summary(response))
+    if response.usable:
+        st.caption(price_response.NOT_PROOF)
+
     st.radio(
         "Do the prices or revenue in this file include 5% VAT?",
         [True, False],
@@ -157,8 +192,8 @@ def sales_file_section():
         horizontal=True,
     )
     st.caption(
-        "Needed to compare your new prices with the prices in the file. The file "
-        "does not yet estimate how customers react to price."
+        "Needed to compare your new prices with the prices in the file, and to "
+        "warn you when a new price is beyond them."
     )
 
 
@@ -277,6 +312,11 @@ def questions_section(asked):
             "how many of every 100 customers would you lose?",
             "lost_if_price_up_10",
         )
+        response = st.session_state.get("price_response")
+        if response_from_data(st.session_state):
+            st.caption(f"From your sales file. {price_response.NOT_PROOF}")
+        elif response is not None and not response.usable:
+            st.caption(price_response.summary(response))
     if asked["lost_if_competitors_cut_10"]:
         nothing_asked = False
         low_likely_high(
@@ -378,15 +418,25 @@ def results_tab(business, outside, answers, strategies):
         "See them all in “Assumptions and working”. Change them in “Your "
         "business” and “What could change”."
     )
+    price_changes = any(strategy.price_change != 0 for strategy in strategies)
+    price_from_data = response_from_data(st.session_state)
     if from_data(st.session_state):
-        st.caption(
-            "The monthly sales numbers marked “From your data” come from your "
-            "sales file. Everything else, including how customers react to price, "
-            f"is your estimate. Past sales are not a promise. {where}"
+        reaction = (
+            "How customers react to price also comes from it. Everything else is "
+            "your estimate."
+            if price_from_data
+            else "Everything else, including how customers react to price, is your "
+            "estimate."
         )
+        st.caption(
+            "The numbers marked “From your data” come from your sales file. "
+            f"{reaction} Past sales are not a promise. {where}"
+        )
+        if price_from_data and price_changes:
+            st.caption(f"About the price reaction: {price_response.NOT_PROOF}")
     else:
         st.caption(f"Based on your estimates, not sales data. {where}")
-    if any(strategy.price_change < 0 for strategy in strategies):
+    if not price_from_data and any(s.price_change < 0 for s in strategies):
         st.caption(
             "Using your answer about a price rise for a price cut is an assumption."
         )
@@ -472,6 +522,10 @@ def assumptions_screen_contents(inputs, errors):
         business, outside, answers, strategies = inputs
         unit = st.session_state["unit"].strip() or "unit"
 
+        sources = from_data(st.session_state)
+        if response_from_data(st.session_state):
+            sources = sources | {"lost_if_price_up_10"}
+
         st.subheader("Your assumptions")
         st.caption("Change them in “Your business” and “What could change”.")
         listed = assumption_rows(
@@ -480,7 +534,7 @@ def assumptions_screen_contents(inputs, errors):
             answers,
             strategies,
             unit,
-            from_data=from_data(st.session_state),
+            from_data=sources,
         )
         st.table(
             pd.DataFrame(
@@ -534,10 +588,21 @@ with change_screen:
     questions_section(asked)
 
 inputs = read_form(st.session_state)
+price_from_data = response_from_data(st.session_state)
 prices_in_file = price_range(
-    st.session_state.get("sales"), st.session_state.get("file_includes_vat")
+    st.session_state.get("sales"),
+    st.session_state.get("file_includes_vat"),
+    st.session_state["price_response"].level_prices if price_from_data else (),
 )
-errors, warnings = check_inputs(*inputs, price_seen=prices_in_file)
+errors, warnings = check_inputs(
+    *inputs, price_seen=prices_in_file, response_from_data=price_from_data
+)
+if price_from_data and prices_in_file is None and asked["lost_if_price_up_10"]:
+    warnings.append(
+        "Please say whether the prices in your sales file include VAT (in “Your "
+        "business”). Until then the app cannot warn you when a new price is beyond "
+        "the prices in the file."
+    )
 with messages:
     if errors:
         st.error(

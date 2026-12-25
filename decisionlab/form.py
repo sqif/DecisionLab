@@ -155,6 +155,11 @@ def from_data(values):
     return {key for key, value in fill.items() if values[key] == value}
 
 
+def response_from_data(values):
+    """Whether all three answers about a price rise are still the file's own."""
+    return {f"lost_if_price_up_10_{point}" for point in POINTS} <= from_data(values)
+
+
 def undo_sales(values):
     """Take the file's numbers out again, but keep anything typed over them."""
     before = values.get("sales_before", {})

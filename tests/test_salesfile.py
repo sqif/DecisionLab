@@ -185,7 +185,6 @@ def test_a_windows_csv_is_read():
         ("2026-01-06,10,AED 21", "not a number"),
         ("2026-01-06,-1,21", "negative value"),
         ("2026-01-06,10,-21", "negative value"),
-        ("2026-01-05,10,21", "repeated row"),
     ],
 )
 def test_bad_rows_are_left_out_and_counted(line, reason):
@@ -195,10 +194,36 @@ def test_bad_rows_are_left_out_and_counted(line, reason):
     assert report.left_out == {reason: 1}
 
 
-def test_rows_that_differ_in_another_column_are_not_repeats():
+@pytest.mark.parametrize(
+    "heading", ["receipt", "Receipt Number", "receipt_no", "Invoice No.", "Order ID"]
+)
+def test_identical_rows_are_removed_when_they_have_a_receipt_number(heading):
+    header = f"date,units sold,price,{heading}"
+    report = read("2026-01-05,1,21,A1", "2026-01-05,1,21,A1", header=header)
+    assert report.rows_used == 1
+    assert report.left_out == {"repeated row": 1}
+    assert report.repeats_kept == 0
+
+
+def test_identical_rows_are_kept_and_counted_without_receipt_numbers():
+    # Two people can each buy one coffee on the same day.
+    report = read(*["2026-01-05,1,21"] * 3)
+    assert report.rows_used == 3
+    assert report.left_out == {}
+    assert report.repeats_kept == 2
+    assert report.months[0].units == 3
+
+
+def test_an_empty_receipt_number_does_not_prove_a_copy():
+    header = "date,units sold,price,receipt"
+    report = read(*["2026-01-05,1,21,"] * 2, header=header)
+    assert (report.rows_used, report.repeats_kept) == (2, 1)
+
+
+def test_rows_with_different_receipt_numbers_are_not_repeats():
     header = "date,units sold,price,receipt"
     report = read("2026-01-05,1,21,A1", "2026-01-05,1,21,A2", header=header)
-    assert report.rows_used == 2
+    assert (report.rows_used, report.repeats_kept) == (2, 0)
 
 
 def test_blank_lines_are_not_rows():
@@ -207,9 +232,63 @@ def test_blank_lines_are_not_rows():
     assert report.left_out == {}
 
 
-def test_months_that_lost_rows_are_named():
-    report = read(*months_of(10, 20), "2026-02-03,,21")
+def test_a_month_that_lost_rows_is_named_and_not_used():
+    # Jan 310, Feb 560 (lost a row), Mar 930. Middle of 310 and 930 = 620.
+    report = read(*months_of(10, 20, 30), "2026-02-03,,21")
     assert report.months_missing_rows == ["February 2026"]
+    assert [month.used for month in report.months] == [True, False, True]
+    assert suggestions(report) == {"units_sold": 620}
+
+
+def test_a_skipped_month_does_not_count_towards_the_six():
+    report = read(*months_of(10, 20, 30, 40, 50, 60), "2026-01-03,-1,21")
+    assert "quiet_units" not in suggestions(report)
+
+
+def test_when_every_month_lost_rows_nothing_is_filled_in():
+    assert suggestions(read(*months_of(10), "2026-01-03,,21")) == {}
+
+
+def test_a_copy_that_is_removed_does_not_spoil_its_month():
+    header = "date,units sold,price,receipt"
+    lines = [f"{line},{n}" for n, line in enumerate(months_of(10))]
+    report = read(*lines, lines[0], header=header)
+    assert report.months_missing_rows == []
+    assert suggestions(report) == {"units_sold": 310}
+
+
+def test_lost_rows_without_a_readable_date_are_counted():
+    # Nobody can tell which month these belong to.
+    report = read(*months_of(10), "soon,5,21", ",5,21", "2026-01-03,,21")
+    assert report.unknown_day == 2
+
+
+# ------------------------------------------------- weeks, for the price response
+
+
+def test_sales_are_added_up_in_full_weeks_from_monday_to_sunday():
+    # 1 Jan 2026 is a Thursday, so the first full week starts on Monday 5 Jan.
+    report = read(*daily(date(2026, 1, 1), date(2026, 1, 20), 10))
+    assert [(week.number, week.units) for week in report.weeks] == [(1, 70), (2, 70)]
+
+
+def test_the_price_of_a_week_is_the_average_paid():
+    # 60 at AED 20 and 10 at AED 27: (1,200 + 270) / 70 = 21.
+    lines = daily(date(2026, 1, 5), date(2026, 1, 10), 10, 20) + ["2026-01-11,10,27"]
+    week = read(*lines).weeks[0]
+    assert (week.units, week.price) == (70, 21)
+
+
+def test_free_sales_are_not_part_of_a_week():
+    lines = daily(date(2026, 1, 5), date(2026, 1, 11), 10, 20) + ["2026-01-06,99,0"]
+    week = read(*lines).weeks[0]
+    assert (week.units, week.price) == (70, 20)
+
+
+def test_a_week_that_lost_rows_is_skipped_and_leaves_a_gap():
+    lines = daily(date(2026, 1, 5), date(2026, 1, 25), 10)
+    report = read(*lines, "2026-01-14,,21")
+    assert [week.number for week in report.weeks] == [0, 2]
 
 
 def test_free_or_closed_days_do_not_set_the_price_range():
@@ -251,6 +330,12 @@ def test_the_price_range_is_given_without_vat():
     report = read("2026-01-05,10,21", "2026-01-06,10,23.1")
     assert price_range(report, includes_vat=True) == pytest.approx((20, 22))
     assert price_range(report, includes_vat=False) == pytest.approx((21, 23.1))
+
+
+def test_prices_that_lasted_replace_the_range_when_given():
+    # One day at AED 10 does not tell how customers react to AED 10.
+    report = read("2026-01-05,10,10", "2026-01-06,10,24")
+    assert price_range(report, False, level_prices=(20, 22, 24)) == (20, 24)
 
 
 def test_no_price_range_until_vat_is_answered():

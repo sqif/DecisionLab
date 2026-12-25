@@ -11,11 +11,12 @@ import math
 import re
 import statistics
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 import openpyxl
 
 from decisionlab.engine import net_price
+from decisionlab.price_response import SalesWeek
 
 MONTHS_FOR_QUIET_AND_BUSY = 6
 
@@ -43,6 +44,11 @@ NOT_A_NUMBER = "not a number"
 NEGATIVE = "negative value"
 REPEATED = "repeated row"
 
+# A column with one of these names, on its own or followed by "number", "no",
+# "id" or "#", holds receipt numbers.
+RECEIPT_NAMES = ("receipt", "invoice", "order", "transaction", "bill")
+RECEIPT_ENDINGS = ("", " number", " no", " no.", " id", " #")
+
 
 @dataclass(frozen=True)
 class SalesMonth:
@@ -50,6 +56,11 @@ class SalesMonth:
     units: float
     rows: int
     full: bool  # the file starts before it (or on its 1st) and ends after it
+    lost_rows: bool = False  # some of its rows were left out, so it is too low
+
+    @property
+    def used(self):
+        return self.full and not self.lost_rows
 
 
 @dataclass(frozen=True)
@@ -62,6 +73,9 @@ class SalesReport:
     left_out: dict = field(default_factory=dict)  # reason -> how many rows
     months: tuple = ()
     months_missing_rows: list = field(default_factory=list)
+    unknown_day: int = 0  # rows left out that could belong to any month
+    repeats_kept: int = 0  # identical rows, kept as there is no receipt number
+    weeks: tuple = ()  # full weeks that lost no rows, for the price response
     price_low: float | None = None  # as written in the file, VAT and all
     price_high: float | None = None
 
@@ -108,6 +122,7 @@ def _columns(headings):
         "units": find("units sold", "units"),
         "price": find("price"),
         "revenue": find("revenue"),
+        "receipt": find(*(n + end for n in RECEIPT_NAMES for end in RECEIPT_ENDINGS)),
     }
     missing = []
     if found["date"] is None:
@@ -182,8 +197,9 @@ def _read_row(row, columns):
 # ---------------------------------------------------------------- the file
 
 
-def _months(rows):
+def _months(rows, lost_days):
     """Month totals, in order. rows are (day, units, price)."""
+    lost = {(day.year, day.month) for day in lost_days}
     first = min(day for day, _, _ in rows)
     last = max(day for day, _, _ in rows)
     totals = {}
@@ -196,9 +212,39 @@ def _months(rows):
         start = date(year, month, 1)
         end = date(year, month, calendar.monthrange(year, month)[1])
         months.append(
-            SalesMonth(_month_name(start), units, count, first <= start and last >= end)
+            SalesMonth(
+                _month_name(start),
+                units,
+                count,
+                full=first <= start and last >= end,
+                lost_rows=(year, month) in lost,
+            )
         )
     return tuple(months)
+
+
+def _weeks(rows, lost_days):
+    """Full Monday-to-Sunday weeks that lost no rows, in order.
+
+    Free and zero-sale rows are left out: they say nothing about price.
+    """
+    first = min(day for day, _, _ in rows)
+    last = max(day for day, _, _ in rows)
+
+    def monday(day):
+        return day - timedelta(day.weekday())
+
+    lost = {monday(day) for day in lost_days}
+    totals = {}
+    for day, units, price in rows:
+        if units > 0 and price:
+            total, money = totals.get(monday(day), (0, 0))
+            totals[monday(day)] = total + units, money + units * price
+    return tuple(
+        SalesWeek((start - monday(first)).days // 7, units, money / units)
+        for start, (units, money) in sorted(totals.items())
+        if first <= start and last >= start + timedelta(6) and start not in lost
+    )
 
 
 def _month_name(day):
@@ -229,34 +275,47 @@ def read_sales(filename, data):
         return SalesReport("This file has column names but no rows.")
 
     used, left_out, seen, lost_days = [], {}, set(), []
+    unknown_day = repeats_kept = 0
     for row in table[1:]:
         whole_row = tuple(str(cell if cell is not None else "").strip() for cell in row)
-        if whole_row in seen:
+        repeated = whole_row in seen
+        seen.add(whole_row)
+        # Without a receipt number, two real sales can look exactly the same.
+        receipt = columns["receipt"]
+        has_receipt = receipt is not None and receipt < len(row) and whole_row[receipt]
+        if repeated and has_receipt:
             values, reason = None, REPEATED
         else:
-            seen.add(whole_row)
             values, reason = _read_row(row, columns)
         if reason is None:
             used.append(values)
+            repeats_kept += repeated
             continue
         left_out[reason] = left_out.get(reason, 0) + 1
         # A repeat adds nothing to a month; other lost rows make it too low.
-        if reason != REPEATED and columns["date"] < len(row):
-            day = _date(row[columns["date"]])
-            if day is not None:
+        if reason != REPEATED:
+            day = _date(row[columns["date"]]) if columns["date"] < len(row) else None
+            if day is None:
+                unknown_day += 1
+            else:
                 lost_days.append(day)
 
-    counts = dict(rows_read=len(table) - 1, rows_used=len(used), left_out=left_out)
+    counts = dict(
+        rows_read=len(table) - 1,
+        rows_used=len(used),
+        left_out=left_out,
+        unknown_day=unknown_day,
+        repeats_kept=repeats_kept,
+    )
     if not used:
         return SalesReport("No row could be used.", **counts)
 
-    months = _months(used)
-    names = {month.name for month in months}
-    lost = [_month_name(day) for day in sorted(lost_days)]
+    months = _months(used, lost_days)
     prices = [price for _, units, price in used if units > 0 and price]
     return SalesReport(
         months=months,
-        months_missing_rows=list(dict.fromkeys(n for n in lost if n in names)),
+        months_missing_rows=[month.name for month in months if month.lost_rows],
+        weeks=_weeks(used, lost_days),
         price_low=min(prices, default=None),
         price_high=max(prices, default=None),
         **counts,
@@ -268,7 +327,7 @@ def read_sales(filename, data):
 
 def suggestions(report):
     """The Business fields the file can fill in (section 6)."""
-    totals = [month.units for month in report.months if month.full]
+    totals = [month.units for month in report.months if month.used]
     if report.problem or not totals:
         return {}
     normal = round(statistics.median(totals))
@@ -281,11 +340,16 @@ def suggestions(report):
     return found
 
 
-def price_range(report, includes_vat):
-    """(lowest, highest) price without VAT, or None until it can be known."""
+def price_range(report, includes_vat, level_prices=()):
+    """(lowest, highest) price without VAT, or None until it can be known.
+
+    level_prices: the prices that lasted, if the file's price response is used.
+    Then a one-day offer does not count as a price the file knows about.
+    """
     if report is None or includes_vat is None or report.price_low is None:
         return None
+    prices = level_prices or (report.price_low, report.price_high)
     return (
-        net_price(report.price_low, includes_vat),
-        net_price(report.price_high, includes_vat),
+        net_price(min(prices), includes_vat),
+        net_price(max(prices), includes_vat),
     )

@@ -5,7 +5,8 @@ check_inputs returns two lists of plain messages:
 - warnings: the numbers can be used, but the owner should know something
 
 price_seen is the (lowest, highest) price without VAT in the sales file, if
-one was uploaded.
+one was uploaded. response_from_data says whether the answer about a price rise
+came from that file.
 """
 
 import math
@@ -278,8 +279,8 @@ def _earns_too_little(name, month):
     return []
 
 
-def _outside_the_file(business, strategy, price_seen):
-    """A warning if a new price was never charged in the sales file."""
+def _outside_the_file(business, strategy, price_seen, response_from_data):
+    """A warning if a new price is beyond what the sales file can tell."""
     if price_seen is None or strategy.price_change == 0:
         return []
     low, high = price_seen
@@ -289,14 +290,22 @@ def _outside_the_file(business, strategy, price_seen):
     # Half a fils of room, because computers store decimals with tiny errors.
     if low - 0.005 <= price <= high + 0.005:
         return []
+    seen = f"AED {low:,.2f} to {high:,.2f}"
+    if response_from_data:
+        return [
+            f"{strategy.name}: AED {price:,.2f} without VAT is beyond the prices "
+            f"your sales file could learn from ({seen}). How customers react "
+            "there is a guess, not something your data shows."
+        ]
     return [
         f"{strategy.name}: AED {price:,.2f} without VAT is outside the prices in "
-        f"your sales file (AED {low:,.2f} to {high:,.2f}), so the result is less "
-        "certain."
+        f"your sales file ({seen}), so the result is less certain."
     ]
 
 
-def _find_warnings(business, outside, answers, strategies, price_seen):
+def _find_warnings(
+    business, outside, answers, strategies, price_seen, response_from_data
+):
     warnings = []
 
     # Normal always lies between the two, so these being equal means all three are.
@@ -324,7 +333,9 @@ def _find_warnings(business, outside, answers, strategies, price_seen):
     likely_answers = at(answers, "likely")
     for strategy in strategies:
         name = strategy.name
-        if abs(strategy.price_change) > BIG_PRICE_CHANGE:
+        # With an answer from data, the prices in the file are the better test.
+        data_decides = response_from_data and price_seen is not None
+        if abs(strategy.price_change) > BIG_PRICE_CHANGE and not data_decides:
             warnings.append(
                 f"{name}: this price change is much bigger than the 10% you were "
                 "asked about, so the result is less certain."
@@ -338,7 +349,9 @@ def _find_warnings(business, outside, answers, strategies, price_seen):
                 f"{name}: this is more than {BIG_MARKETING_MULTIPLE} times the "
                 "marketing amount you were asked about, so the result is less certain."
             )
-        warnings += _outside_the_file(business, strategy, price_seen)
+        warnings += _outside_the_file(
+            business, strategy, price_seen, response_from_data
+        )
         month = play_out(business, strategy, likely_outside, likely_answers)
         warnings += _earns_too_little(name, month)
         if round(month.turned_away) >= 1:
@@ -348,7 +361,9 @@ def _find_warnings(business, outside, answers, strategies, price_seen):
     return warnings
 
 
-def check_inputs(business, outside, answers, strategies, price_seen=None):
+def check_inputs(
+    business, outside, answers, strategies, price_seen=None, response_from_data=False
+):
     """Return (errors, warnings).
 
     outside.supplier_cost_change and the answers in use must be Ranges.
@@ -357,4 +372,6 @@ def check_inputs(business, outside, answers, strategies, price_seen=None):
     errors = _find_errors(business, outside, answers, strategies)
     if errors:
         return errors, []
-    return [], _find_warnings(business, outside, answers, strategies, price_seen)
+    return [], _find_warnings(
+        business, outside, answers, strategies, price_seen, response_from_data
+    )

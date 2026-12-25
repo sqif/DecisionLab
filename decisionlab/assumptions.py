@@ -53,7 +53,8 @@ def _strategy_changes(business, strategy):
 def assumption_rows(business, outside, answers, strategies, unit, from_data=()):
     """(assumption, value, where it came from) for everything in use.
 
-    from_data holds the names of the Business fields that came from a sales file.
+    from_data holds the names of the Business fields and questions that came from
+    a sales file.
     Give it only inputs that check_inputs has accepted.
     """
     rows = []
@@ -101,7 +102,7 @@ def assumption_rows(business, outside, answers, strategies, unit, from_data=()):
     }
     for key, question in questions.items():
         if key in used:
-            add(f"{question} (low / likely / high)", _three(getattr(answers, key)))
+            add(f"{question} (low / likely / high)", _three(getattr(answers, key)), key)
 
     for strategy in strategies:
         add(f"Strategy: {strategy.name}", _strategy_changes(business, strategy))
@@ -181,6 +182,13 @@ stay at likely. The bigger the move in profit, the higher it ranks.
 
 **10. Break-even** (price changes only): share of customers you can lose = 1 − old profit
 per unit ÷ new profit per unit.
+
+**11. Price response from a sales file.** The app adds up sales by week and finds the line
+that best fits ln(units) = start + elasticity × ln(price) + trend × week number. Customers
+lost per 100 from a 10% rise = 100 × (1 − 1.10 ^ elasticity). Low and high come from the 95%
+confidence interval. It is used only with at least 26 full weeks, at least 3 prices that each
+lasted 4 weeks in a row, a highest price at least 5% above the lowest, and a whole interval
+that says "higher price, fewer customers".
 """
 
 LIMITS = """
@@ -188,6 +196,8 @@ LIMITS = """
 - One average price and one average cost stand for everything you sell.
 - Each result is a month after customers have got used to the change, not the first week.
 - Your answer about a price rise is also used for price cuts. That is an assumption.
+- A pattern in past sales does not prove that price caused it. If seasons or events move
+  your sales a lot, the true reaction can lie well outside the low and high from your file.
 - Each value is picked separately, so quiet months and competitor cuts are not linked.
 - More runs cannot fix a poor estimate.
 - No month-by-month seasons, one-off costs, corporate tax or loans.

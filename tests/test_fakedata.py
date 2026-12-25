@@ -61,7 +61,7 @@ def test_the_example_file_is_the_fake_data():
     assert saved == to_csv(fake_sales())
 
 
-def test_the_example_with_mistakes_shows_every_reason():
+def test_the_example_with_mistakes_shows_every_message():
     data = (SAMPLES / "fictional_sales_with_mistakes.csv").read_bytes()
     report = read_sales("fictional_sales_with_mistakes.csv", data)
     assert report.problem is None
@@ -69,6 +69,8 @@ def test_the_example_with_mistakes_shows_every_reason():
         "missing value",
         "negative value",
         "not a number",
-        "repeated row",
         "unreadable date",
     ]
+    assert report.repeats_kept == 1  # no receipt numbers, so it stays
+    assert report.unknown_day == 1
+    assert report.months_missing_rows
