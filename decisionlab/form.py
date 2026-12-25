@@ -142,3 +142,33 @@ def questions_in_use(values):
             change < 0 for change in numbers("marketing_change")
         ),
     }
+
+
+# ---------------------------------------------------------------- the sales file
+# "sales_fill" is what the file put in the boxes; "sales_before" is what was
+# there, so that removing the file can put it back.
+
+
+def from_data(values):
+    """The boxes that still hold the number from the sales file."""
+    fill = values.get("sales_fill", {})
+    return {key for key, value in fill.items() if values[key] == value}
+
+
+def undo_sales(values):
+    """Take the file's numbers out again, but keep anything typed over them."""
+    before = values.get("sales_before", {})
+    for key in from_data(values):
+        values[key] = before[key]
+    values["sales_fill"] = {}
+    values["sales_before"] = {}
+
+
+def fill_from_sales(values, found):
+    """Put the numbers found in a sales file into the boxes."""
+    undo_sales(values)
+    fill = {key: _box(value) for key, value in found.items()}
+    values["sales_before"] = {key: values[key] for key in fill}
+    values["sales_fill"] = fill
+    for key, value in fill.items():
+        values[key] = value

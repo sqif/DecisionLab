@@ -5,9 +5,11 @@ from pathlib import Path
 from streamlit.testing.v1 import AppTest
 
 from decisionlab import demo
+from decisionlab.salesfile import read_sales, suggestions
 from decisionlab.simulate import compare
 
 APP = Path(__file__).resolve().parents[1] / "app.py"
+SAMPLES = APP.parent / "sample_data"
 
 # Streamlit can be slow to start, so allow much more than its usual 3 seconds.
 SECONDS = 30
@@ -252,3 +254,131 @@ def test_results_have_charts():
     charts = results_tab(open_app()).get("vega_lite_chart")
     # Profit, units, revenue, margin, and "what matters most" for 4 strategies.
     assert len(charts) == 8
+
+
+def test_results_name_the_biggest_unknown_you_can_research():
+    words = words_on(results_tab(open_app()))
+    assert (
+        "Raise prices 10%: the biggest unknown you can research is how many "
+        "customers would leave after a price rise." in words
+    )
+
+
+# ------------------------------------------------- assumptions and working
+
+
+def assumptions_tab(app):
+    tab = app.tabs[3]
+    assert tab.label == "Assumptions and working"
+    return tab
+
+
+def assumption_table(app):
+    table = assumptions_tab(app).table[0].value
+    return {name: (row["Value"], row["Where it came from"]) for name, row in table.iterrows()}
+
+
+def test_every_assumption_is_listed_with_its_label():
+    rows = assumption_table(open_app())
+    assert rows["Price per visit"] == ("AED 21", "Your estimate")
+    assert rows["Units sold in a normal month"] == ("4,000", "Your estimate")
+    assert rows["Change in supplier cost per unit (low / likely / high)"] == (
+        "+5% / +10% / +18%",
+        "Your estimate",
+    )
+
+
+def test_assumptions_follow_what_is_typed():
+    app = open_app()
+    set_number(app, "price", 30.0)
+    assert assumption_table(app)["Price per visit"] == ("AED 30", "Your estimate")
+
+
+def test_the_working_shows_the_plan_example():
+    # PLAN.md section 5.8: today 8,000, change nothing 5,200, raise 10% 8,624.
+    working = assumptions_tab(open_app()).table[1].value
+    assert list(working.loc["Profit"])[:3] == ["8,000", "5,200", "8,624"]
+
+
+def test_formulas_and_limits_are_shown():
+    words = words_on(assumptions_tab(open_app()))
+    assert "net price = price ÷ 1.05" in words
+    assert "Profit means profit before" in words
+
+
+def test_the_formulas_stay_when_there_are_errors():
+    app = open_app()
+    set_number(app, "price", None)
+    assert not assumptions_tab(app).table
+    assert "net price = price ÷ 1.05" in words_on(assumptions_tab(app))
+
+
+# ------------------------------------------------- the sales file
+
+
+def upload(app, name="fictional_sales.csv", data=None):
+    if data is None:
+        data = (SAMPLES / name).read_bytes()
+    app.file_uploader[0].upload(name, data, "text/csv").run()
+    assert not app.exception
+    return app
+
+
+def label(app, key):
+    return app.number_input(key=key).label
+
+
+def test_uploading_fills_the_sales_numbers_and_labels_them():
+    app = upload(open_app())
+    expected = suggestions(read_sales("x.csv", (SAMPLES / "fictional_sales.csv").read_bytes()))
+    for key, value in expected.items():
+        assert app.number_input(key=key).value == value
+        assert label(app, key).endswith("From your data")
+    assert label(app, "price").endswith("Your estimate")
+    rows = assumption_table(app)
+    assert rows["Units sold in a normal month"][1] == "From your data"
+    assert "come from your sales file" in words_on(results_tab(app))
+    assert "not sales data" not in words_on(results_tab(app))
+
+
+def test_typing_over_a_number_from_the_file_changes_its_label():
+    app = upload(open_app())
+    set_number(app, "units_sold", 4100.0)
+    assert app.number_input(key="units_sold").value == 4100
+    assert label(app, "units_sold").endswith("Your estimate")
+    assert label(app, "busy_units").endswith("From your data")
+
+
+def test_removing_the_file_brings_the_old_numbers_back():
+    app = upload(open_app())
+    app.file_uploader[0].set_value(None).run()
+    assert app.number_input(key="units_sold").value == 4000
+    assert label(app, "units_sold").endswith("Your estimate")
+    assert "not sales data" in words_on(results_tab(app))
+
+
+def test_rows_left_out_are_reported():
+    app = upload(open_app(), "fictional_sales_with_mistakes.csv")
+    words = words_on(app.tabs[0])
+    assert "left out" in words
+    assert "repeated row" in words
+
+
+def test_a_bad_file_says_why_and_changes_nothing():
+    app = upload(open_app(), "a.csv", b"")
+    assert "empty" in " ".join(e.value for e in app.tabs[0].error)
+    assert app.number_input(key="units_sold").value == 4000
+
+
+def test_the_price_warning_appears_once_vat_is_answered():
+    app = upload(open_app())
+    assert not any("sales file" in w.value for w in app.warning)
+    set_number(app, "s2_price_change", 20.0)
+    app.radio(key="file_includes_vat").set_value(True).run()
+    assert any("outside the prices in your sales file" in w.value for w in app.warning)
+
+
+def test_the_screen_says_the_file_is_not_saved():
+    words = words_on(open_app().tabs[0])
+    assert "not saved" in words
+    assert "customer names" in words

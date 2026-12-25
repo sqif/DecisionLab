@@ -11,6 +11,7 @@ from decisionlab.explain import (
     comparison_sentence,
     in_100,
     matters_most_sentence,
+    researchable_sentence,
     risk_sentence,
 )
 from decisionlab.simulate import ASSUMPTIONS, Movement, Outcome, Spread
@@ -113,9 +114,22 @@ def test_a_strategy_that_changes_nothing_says_so():
     )
 
 
-def test_no_verdict_for_a_real_change_that_never_earns_less():
-    # The plan has no wording for ties, so nothing is claimed (open question).
-    assert comparison_sentence(outcome(0.0, ever_less=False)) is None
+@pytest.mark.parametrize(
+    "beats, how_often",
+    [(0.30, "30"), (0.62, "62"), (0.799, "80"), (0.004, "fewer than 1"), (0.0, "0")],
+)
+def test_never_worse_but_often_equal(beats, how_often):
+    # The owner's wording (decided after step 6).
+    assert comparison_sentence(outcome(beats, ever_less=False)) == (
+        "Plan B: Never earned less than changing nothing; "
+        f"earned more in {how_often} of 100 runs."
+    )
+
+
+def test_never_worse_and_usually_better_keeps_the_usual_wording():
+    assert comparison_sentence(outcome(0.9, ever_less=False)) == (
+        "Plan B earned more than changing nothing in most runs (about 90 in 100)."
+    )
 
 
 def test_change_nothing_has_no_comparison():
@@ -144,3 +158,34 @@ def test_an_assumption_that_moves_nothing_is_not_named():
         "Plan B: \u201cHow busy the month is\u201d matters most."
     )
     assert matters_most_sentence("Plan B", [Movement("demand", 7, 7)]) is None
+
+
+# ------------------------------------------------- the biggest researchable unknown
+
+
+def test_the_biggest_unknown_you_can_research_skips_how_busy_the_month_is():
+    rows = [Movement("demand", 0, 500), Movement("lost_if_price_up_10", 0, 300),
+            Movement("supplier_cost_change", 0, 100)]
+    assert researchable_sentence("Plan B", rows) == (
+        "Plan B: the biggest unknown you can research is how many customers "
+        "would leave after a price rise."
+    )
+
+
+def test_supplier_costs_count_as_something_you_can_research():
+    rows = [Movement("demand", 0, 500), Movement("supplier_cost_change", 0, 100)]
+    assert researchable_sentence("Plan B", rows) == (
+        "Plan B: the biggest unknown you can research is how much your supplier "
+        "costs will change."
+    )
+
+
+def test_nothing_to_research_says_nothing():
+    rows = [Movement("demand", 0, 500), Movement("supplier_cost_change", 7, 7)]
+    assert researchable_sentence("Plan B", rows) is None
+
+
+def test_every_researchable_assumption_has_wording():
+    for name in ASSUMPTIONS:
+        if name != "demand":
+            assert researchable_sentence("Plan B", [Movement(name, 0, 9)])

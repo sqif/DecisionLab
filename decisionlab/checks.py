@@ -4,8 +4,8 @@ check_inputs returns two lists of plain messages:
 - errors: the numbers cannot be used until these are fixed
 - warnings: the numbers can be used, but the owner should know something
 
-Not here yet: the warning for a price outside the range in the sales file.
-It needs the sales file, which comes in steps 7 and 8.
+price_seen is the (lowest, highest) price without VAT in the sales file, if
+one was uploaded.
 """
 
 import math
@@ -18,6 +18,7 @@ from decisionlab.engine import (
     Range,
     at,
     earned_per_unit,
+    net_price,
     normal_demand,
     play_out,
     today,
@@ -277,7 +278,25 @@ def _earns_too_little(name, month):
     return []
 
 
-def _find_warnings(business, outside, answers, strategies):
+def _outside_the_file(business, strategy, price_seen):
+    """A warning if a new price was never charged in the sales file."""
+    if price_seen is None or strategy.price_change == 0:
+        return []
+    low, high = price_seen
+    price = net_price(business.price, business.price_includes_vat) * (
+        1 + strategy.price_change / 100
+    )
+    # Half a fils of room, because computers store decimals with tiny errors.
+    if low - 0.005 <= price <= high + 0.005:
+        return []
+    return [
+        f"{strategy.name}: AED {price:,.2f} without VAT is outside the prices in "
+        f"your sales file (AED {low:,.2f} to {high:,.2f}), so the result is less "
+        "certain."
+    ]
+
+
+def _find_warnings(business, outside, answers, strategies, price_seen):
     warnings = []
 
     # Normal always lies between the two, so these being equal means all three are.
@@ -319,6 +338,7 @@ def _find_warnings(business, outside, answers, strategies):
                 f"{name}: this is more than {BIG_MARKETING_MULTIPLE} times the "
                 "marketing amount you were asked about, so the result is less certain."
             )
+        warnings += _outside_the_file(business, strategy, price_seen)
         month = play_out(business, strategy, likely_outside, likely_answers)
         warnings += _earns_too_little(name, month)
         if round(month.turned_away) >= 1:
@@ -328,7 +348,7 @@ def _find_warnings(business, outside, answers, strategies):
     return warnings
 
 
-def check_inputs(business, outside, answers, strategies):
+def check_inputs(business, outside, answers, strategies, price_seen=None):
     """Return (errors, warnings).
 
     outside.supplier_cost_change and the answers in use must be Ranges.
@@ -337,4 +357,4 @@ def check_inputs(business, outside, answers, strategies):
     errors = _find_errors(business, outside, answers, strategies)
     if errors:
         return errors, []
-    return [], _find_warnings(business, outside, answers, strategies)
+    return [], _find_warnings(business, outside, answers, strategies, price_seen)

@@ -3,6 +3,14 @@
 import pandas as pd
 import streamlit as st
 
+from decisionlab.assumptions import (
+    ESTIMATE,
+    FORMULAS,
+    FROM_DATA,
+    LIMITS,
+    assumption_rows,
+    working_rows,
+)
 from decisionlab.charts import movement_chart, range_chart
 from decisionlab.checks import check_inputs
 from decisionlab.engine import CUT, HOLD, MATCH, at, today
@@ -13,19 +21,28 @@ from decisionlab.explain import (
     comparison_sentence,
     in_100,
     matters_most_sentence,
+    researchable_sentence,
     risk_sentence,
 )
 from decisionlab.form import (
     MAX_STRATEGIES,
     POINTS,
     demo_values,
+    fill_from_sales,
+    from_data,
     questions_in_use,
     read_form,
+    undo_sales,
+)
+from decisionlab.salesfile import (
+    MONTHS_FOR_QUIET_AND_BUSY,
+    price_range,
+    read_sales,
+    suggestions,
 )
 from decisionlab.simulate import RUNS, compare, what_matters_most
 
-# Sales files arrive in a later step, so every value is the owner's own for now.
-SOURCE = " · Your estimate"
+SOURCE = f" · {ESTIMATE}"  # for boxes that a sales file never fills
 
 st.set_page_config(page_title="DECISIONLAB")
 
@@ -38,8 +55,9 @@ for key, default in DEFAULTS.items():
 
 def number(label, key, **options):
     """A number box. value=None lets the owner empty it, and checks.py says so."""
+    source = FROM_DATA if key in from_data(st.session_state) else ESTIMATE
     return st.number_input(
-        label + SOURCE, key=key, value=None, format="%.12g", **options
+        f"{label} · {source}", key=key, value=None, format="%.12g", **options
     )
 
 
@@ -50,7 +68,102 @@ def low_likely_high(question, key):
             number(point.capitalize(), f"{key}_{point}")
 
 
+def read_upload():
+    """Runs when a file is chosen or removed, before the page is drawn.
+
+    Only what was found is kept, for this visit. The file itself is not saved.
+    """
+    uploaded = st.session_state["sales_upload"]
+    if uploaded is None:
+        undo_sales(st.session_state)
+        st.session_state["sales"] = None
+        return
+    report = read_sales(uploaded.name, uploaded.getvalue())
+    st.session_state["sales"] = report
+    fill_from_sales(st.session_state, suggestions(report))
+
+
+def sales_file_section():
+    st.subheader("Sales file (optional)")
+    st.file_uploader(
+        "A CSV or Excel file with the columns date, units sold, and price or revenue",
+        type=["csv", "xlsx"],
+        key="sales_upload",
+        on_change=read_upload,
+    )
+    st.caption(
+        "Please remove customer names first. The file is sent to the computer "
+        "that runs this app and read in its memory. It is not saved. Write dates "
+        "like 2026-01-31 or 31 Jan 2026. Only the first sheet of an Excel file is read."
+    )
+    report = st.session_state.get("sales")
+    if report is None:
+        return
+
+    if report.left_out:
+        reasons = ", ".join(f"{reason}: {n:,}" for reason, n in report.left_out.items())
+        st.warning(
+            f"{sum(report.left_out.values()):,} of {report.rows_read:,} rows were "
+            f"left out ({reasons}). Nothing was changed or guessed."
+        )
+    if report.problem:
+        st.error(report.problem)
+        return
+    if report.months_missing_rows:
+        st.warning(
+            "Rows were left out of these months, so their totals may be too low: "
+            f"{', '.join(report.months_missing_rows)}."
+        )
+
+    full = sum(month.full for month in report.months)
+    found = suggestions(report)
+    if not found:
+        st.info(
+            "The file has no full month with sales, so no numbers were filled in. "
+            "A full month means the file starts on or before its first day and "
+            "ends on or after its last day."
+        )
+    else:
+        text = (
+            f"Read {report.rows_used:,} rows with {full} full months. The normal "
+            "month below is the middle one."
+        )
+        if full >= MONTHS_FOR_QUIET_AND_BUSY:
+            text += " Quiet and busy are the lowest and highest."
+        else:
+            text += (
+                f" Quiet and busy need {MONTHS_FOR_QUIET_AND_BUSY} full months, "
+                "so please check yours."
+            )
+        st.success(text + " Every other number is still yours to check.")
+
+    with st.expander("See the months in your file"):
+        st.table(
+            pd.DataFrame(
+                [
+                    [f"{m.units:,.0f}", f"{m.rows:,}", "Yes" if m.full else "No, part month"]
+                    for m in report.months
+                ],
+                index=[m.name for m in report.months],
+                columns=["Units sold", "Rows", "Used"],
+            )
+        )
+    st.radio(
+        "Do the prices or revenue in this file include 5% VAT?",
+        [True, False],
+        index=None,
+        format_func=lambda included: "Yes" if included else "No",
+        key="file_includes_vat",
+        horizontal=True,
+    )
+    st.caption(
+        "Needed to compare your new prices with the prices in the file. The file "
+        "does not yet estimate how customers react to price."
+    )
+
+
 def business_tab(asked):
+    sales_file_section()
     st.subheader("Your business today")
     st.caption("All amounts are in AED per month.")
 
@@ -255,13 +368,24 @@ def results_tab(business, outside, answers, strategies):
         if sentence:
             st.write(sentence)
     for strategy, rows in zip(strategies, moves):
-        sentence = matters_most_sentence(strategy.name, rows)
-        if sentence:
+        sentences = (
+            matters_most_sentence(strategy.name, rows),
+            researchable_sentence(strategy.name, rows),
+        )
+        for sentence in filter(None, sentences):
             st.write(sentence)
-    st.caption(
-        "Based on your estimates, not sales data. Change them in “Your "
+    where = (
+        "See them all in “Assumptions and working”. Change them in “Your "
         "business” and “What could change”."
     )
+    if from_data(st.session_state):
+        st.caption(
+            "The monthly sales numbers marked “From your data” come from your "
+            "sales file. Everything else, including how customers react to price, "
+            f"is your estimate. Past sales are not a promise. {where}"
+        )
+    else:
+        st.caption(f"Based on your estimates, not sales data. {where}")
     if any(strategy.price_change < 0 for strategy in strategies):
         st.caption(
             "Using your answer about a price rise for a price cut is an assumption."
@@ -341,6 +465,52 @@ def results_tab(business, outside, answers, strategies):
     )
 
 
+def assumptions_screen_contents(inputs, errors):
+    if errors:
+        st.write("Your assumptions appear here once the messages above are fixed.")
+    else:
+        business, outside, answers, strategies = inputs
+        unit = st.session_state["unit"].strip() or "unit"
+
+        st.subheader("Your assumptions")
+        st.caption("Change them in “Your business” and “What could change”.")
+        listed = assumption_rows(
+            business,
+            outside,
+            answers,
+            strategies,
+            unit,
+            from_data=from_data(st.session_state),
+        )
+        st.table(
+            pd.DataFrame(
+                [row[1:] for row in listed],
+                index=[row[0] for row in listed],
+                columns=["Value", "Where it came from"],
+            )
+        )
+
+        st.subheader("The working")
+        st.caption(
+            "One normal month with every answer at “likely”, in AED. The typical "
+            "case on the Results tab can differ, because your low and high "
+            "answers are not always the same distance from likely."
+        )
+        columns, lines = working_rows(*inputs)
+        st.table(
+            pd.DataFrame(
+                [figures for _, figures in lines],
+                index=[label for label, _ in lines],
+                columns=columns,
+            )
+        )
+
+    st.subheader("The formulas")
+    st.markdown(FORMULAS)
+    st.subheader("The limits")
+    st.markdown(LIMITS)
+
+
 st.title("DECISIONLAB")
 st.write("Test a business decision before you make it.")
 st.info(
@@ -353,8 +523,8 @@ st.info(
 messages = st.container()
 
 asked = questions_in_use(st.session_state)
-business_screen, change_screen, results_screen = st.tabs(
-    ["Your business", "What could change", "Results"]
+business_screen, change_screen, results_screen, assumptions_screen = st.tabs(
+    ["Your business", "What could change", "Results", "Assumptions and working"]
 )
 with business_screen:
     business_tab(asked)
@@ -364,7 +534,10 @@ with change_screen:
     questions_section(asked)
 
 inputs = read_form(st.session_state)
-errors, warnings = check_inputs(*inputs)
+prices_in_file = price_range(
+    st.session_state.get("sales"), st.session_state.get("file_includes_vat")
+)
+errors, warnings = check_inputs(*inputs, price_seen=prices_in_file)
 with messages:
     if errors:
         st.error(
@@ -380,3 +553,5 @@ with results_screen:
         st.write("Results appear here once the messages above are fixed.")
     else:
         results_tab(*inputs)
+with assumptions_screen:
+    assumptions_screen_contents(inputs, errors)

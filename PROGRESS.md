@@ -2,7 +2,7 @@
 
 Read this first in every new chat. Then read only the parts of `PLAN.md` that the step needs.
 
-**Now:** step 2 is done except the live page, which waits for the owner's Streamlit sign-in (25 December 2026). Steps 3 to 6 are done, with two questions open from step 6 (below). Step 7 is next.
+**Now:** step 2 is done except the live page, which waits for the owner's Streamlit sign-in (25 December 2026). Steps 3 to 7 are done, with questions open from step 7 (below). Step 8 is next.
 
 ## Steps
 
@@ -13,11 +13,11 @@ Read this first in every new chat. Then read only the parts of `PLAN.md` that th
 | 3 | Calculation engine and hand-worked tests | Opus 5.6 | **Done** |
 | 4 | Input screens and demo café | Sonnet 5.6 | **Done** |
 | 5 | 5,000-run simulation and "what matters most" | Opus 5.6 | **Done** |
-| 6 | Charts and strategy comparison | Sonnet 5.6 | **Done**, 2 questions open |
-| 7 | Sales file upload, checks, fake data | Sonnet 5.6 | Next |
-| 8 | Price response from sales data | Opus 5.6 | Not started |
+| 6 | Charts and strategy comparison | Sonnet 5.6 | **Done** |
+| 7 | Sales file upload, checks, fake data | Sonnet 5.6 | **Done**, questions open |
+| 8 | Price response from sales data | Opus 5.6 | Next |
 | 9 | Review maths and claims, try to break it | Opus 5.6 | Not started |
-| 10 | Polish, "Assumptions and working" tab, deploy, README, learning guide, feedback form | Sonnet 5.6 | Not started |
+| 10 | Polish, deploy, README, learning guide, feedback form | Sonnet 5.6 | Not started |
 
 ## Done in step 1
 
@@ -145,9 +145,11 @@ Demo café results now: change nothing 1,766 / 5,595 / 10,012; raise prices 10% 
 1. A price cut needing more customers than you can serve: keep the figure, with "That is more than you can serve." (Already built in step 5.)
 2. A strategy identical to changing nothing: say "Same as changing nothing." (Built and tested in step 6.)
 
-## Decided by the owner after step 6
+## Decided by the owner after step 6 (recorded in PLAN.md section 1, built in step 7)
 
-- The "Assumptions and working" tab (PLAN.md section 8) is built in step 10, with the polish.
+1. Build the "Assumptions and working" tab now (this replaces the earlier choice to leave it to step 10).
+2. Supplier costs count as an unknown you can research.
+3. A change that is never worse but often only equal: "Never earned less than changing nothing; earned more in X of 100 runs."
 
 ## Done in step 6
 
@@ -164,11 +166,35 @@ Demo café results now: change nothing 1,766 / 5,595 / 10,012; raise prices 10% 
 - "What matters most" is worded as in PLAN.md 5.11: the top one, then the second.
 - Two strategies with the same name get "(2)" added, so tables and charts can tell them apart.
 
+## Done in step 7
+
+- A fourth tab, "Assumptions and working": every assumption in use with its label, the sums for one normal month, the formulas and the limits.
+- "Never earned less..." and "the biggest unknown you can research" sentences on the Results tab.
+- `decisionlab/salesfile.py`: reads CSV and Excel files, leaves bad rows out and says how many and why. The file is not saved.
+- On "Your business": upload, month table, and a VAT question for the file. The normal, quiet and busy months are filled in and labelled "From your data".
+- A warning when a new price is outside the prices in the file (PLAN.md section 7).
+- `decisionlab/fakedata.py` and `sample_data/`: 104 weeks of made-up sales with a hidden elasticity of -1.2, and a copy with one mistake of each kind. Step 8 uses the same data.
+- New package: `openpyxl` (for Excel). On another computer run `.venv\Scripts\python -m pip install -r requirements-dev.txt`.
+- Checked: all 340 tests pass. Looked at in a browser in the light theme, laptop and phone width. Excel was tested by the automatic tests only, not in the browser. Not tried on a real phone.
+
+## Small choices made in step 7 (can be changed)
+
+- Columns are found by name: date, units sold (or units), price or revenue. Capitals, underscores and "(AED)" do not matter.
+- Read dates: 2026-01-31, 2026/01/31, 31 Jan 2026, 31-Jan-26 and real Excel dates.
+- A full month is one the file starts on or before and ends on or after. A month with no rows is not counted.
+- Free or zero-sale rows do not count towards the price range.
+- Only .xlsx for Excel, not the old .xls, and only the first sheet.
+- Removing the file puts back the numbers that were there, except ones typed over.
+- The biggest researchable unknown is named once for each strategy.
+- The "much bigger than 10%" warning still shows with a file, because price response does not come from the file yet.
+- On a phone, the wide "working" table scrolls sideways inside its box.
+
 ## Questions for the owner (nothing decided, current behaviour in brackets)
 
-1. **"The biggest unknown you can research"** appears in the PLAN.md section 8 mock-up. Which unknowns count as ones you can research: only the customer questions, or supplier costs too? (Not shown.)
-2. **A change that is never worse but often only equal**, such as hiring staff who cost AED 0. The plan's wording would call it "usually earned less". What should it say? (No comparison sentence unless it earned more in 80+ of 100; the chances table still shows the figure.)
+1. **Dates like 05/06/2026.** Should the app read them day first, as usual in Dubai? (Left out and counted as "unreadable date".)
+2. **A month that lost rows** has a total that may be too low. Still use it? (Used, with a warning naming the month.)
+3. **Repeated rows.** The plan leaves out identical rows. In a file with one row per sale and no receipt number, real sales look identical and would be lost. (Left out and counted.)
 
-## Next: step 7 (new chat, Sonnet 5.6)
+## Next: step 8 (new chat, Opus 5.6)
 
-Sales file upload, data checks and fake test data (PLAN.md section 6). "From your data" labels arrive with it, and the Results note "not sales data" must then change.
+Estimate price response from the sales file (PLAN.md section 6). Then the "much bigger than 10%" warning and the Results note need another look.

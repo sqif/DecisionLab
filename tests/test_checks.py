@@ -257,3 +257,34 @@ def test_warns_about_customers_turned_away():
         business=full,
         strategies=[NOTHING],
     )
+
+
+# ------------------------------------------------- prices outside the sales file
+
+
+def price_warnings(price_change, price_seen):
+    strategies = [Strategy("Change nothing"), Strategy("New price", price_change=price_change)]
+    errors, warnings = check_inputs(CAFE, OUTSIDE, ANSWERS, strategies, price_seen=price_seen)
+    assert not errors
+    return [w for w in warnings if "sales file" in w]
+
+
+def test_a_price_above_the_sales_file_is_warned():
+    # Demo price without VAT is 20. Up 10% is 22, above the highest price seen.
+    assert price_warnings(10, (19, 21)) == [
+        "New price: AED 22.00 without VAT is outside the prices in your sales file "
+        "(AED 19.00 to 21.00), so the result is less certain."
+    ]
+
+
+def test_a_price_below_the_sales_file_is_warned():
+    assert price_warnings(-10, (19, 21))
+
+
+def test_a_price_inside_the_sales_file_is_not_warned():
+    assert price_warnings(5, (19, 21)) == []  # 21 exactly is inside
+
+
+def test_no_price_warning_without_a_file_or_a_price_change():
+    assert price_warnings(10, None) == []
+    assert price_warnings(0, (30, 40)) == []

@@ -41,6 +41,14 @@ One more was decided: **where the project folder lives.** It was planned inside 
 | A price cut needing more customers than you can serve | Keep the break-even figure and add "That is more than you can serve" | 5.10 |
 | A strategy identical to changing nothing | Say "Same as changing nothing" | 8 |
 
+**Decided after step 6, built in step 7 (25 December 2026):**
+
+| Question | Your decision | Where |
+|---|---|---|
+| The "Assumptions and working" tab | Build it now, not in step 10 | 8 |
+| Which unknowns can you research, for "the biggest unknown you can research" | The customer questions and supplier costs, not how busy the month is | 8 |
+| A change that is never worse but often only equal | "Never earned less than changing nothing; earned more in X of 100 runs." | 8 |
+
 ---
 
 ## 2. How the app works, in one minute
@@ -352,7 +360,9 @@ In plain words: "How busy the month is matters most. After that, it is how many 
 
 **Checks, each with a plain message:** missing columns, unreadable dates, missing or negative values, duplicate rows and an empty file. Nothing is silently fixed: the app says how many rows it left out and why.
 
-**What it fills in:** normal month = the median (middle) full month; quiet and busy = the lowest and highest full months, if there are at least 6. These are labelled "From your data". The owner can overwrite them, and the label then changes to "Your estimate".
+**What it fills in:** normal month = the median (middle) full month; quiet and busy = the lowest and highest full months, if there are at least 6. These are labelled "From your data". The owner can overwrite them, and the label then changes to "Your estimate". Removing the file puts the earlier numbers back.
+
+**Details settled when it was built (step 7, can be changed):** CSV or .xlsx (first sheet only). Column names: date, units sold (or units), price or revenue. Dates that could mean two days, such as 05/06/2026, are left out. A full month is one the file starts on or before and ends on or after. A repeated row is one identical in every column.
 
 ### Estimating price response
 
@@ -435,6 +445,8 @@ Customers, revenue and margin are shown the same way: bad, typical and good.
 - 40–60% → "too close to call"
 - below 40% → "usually earned less"
 - a strategy identical to changing nothing → "Same as changing nothing" instead of any of the above
+- never earned less, but earned more in fewer than 80% → "Never earned less than changing nothing; earned more in X of 100 runs."
+- the biggest unknown you can research = the customer answer or supplier cost that moves profit most (section 5.11)
 - chance of losing money above 20% → always shown as a risk, even if typical profit is higher
 
 The app never says "you should" or "you will earn".
@@ -463,6 +475,8 @@ The app never says "you should" or "you will earn".
 | `decisionlab/explain.py` | Plain-word rules (sentences on the Results tab) | 5, 6 |
 | `decisionlab/charts.py` | The charts | 6 |
 | `decisionlab/salesfile.py` | Reading and checking files | 7 |
+| `decisionlab/assumptions.py` | The "Assumptions and working" tab | 7 |
+| `decisionlab/fakedata.py`, `sample_data/` | Made-up sales for testing | 7 |
 | `decisionlab/price_response.py` | Section 6 estimate | 8 |
 | `tests/` | The worked examples in this file, as automatic tests | 3 onwards |
 

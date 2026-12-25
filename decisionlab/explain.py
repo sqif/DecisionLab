@@ -29,6 +29,13 @@ def in_100(share):
     return f"about {share * 100:.0f} in 100"
 
 
+def _out_of_100(share):
+    """0.3 -> "30". A few runs never round down to "0"."""
+    if 0 < share < 0.01:
+        return "fewer than 1"
+    return f"{share * 100:.0f}"
+
+
 def break_even_sentence(business, strategy, outside, answers):
     """Section 5.10 in words, or None if the simple formula does not apply.
 
@@ -55,14 +62,23 @@ def break_even_sentence(business, strategy, outside, answers):
     return text
 
 
+# The unknowns an owner can find out more about, for example by asking
+# customers or suppliers. "How busy the month is" is not one of them.
+RESEARCHABLE = {
+    "supplier_cost_change": "how much your supplier costs will change",
+    "lost_if_price_up_10": "how many customers would leave after a price rise",
+    "lost_if_competitors_cut_10": "how many customers would leave if competitors cut prices",
+    "gained_from_marketing": "how many customers extra marketing would bring",
+    "lost_if_marketing_stopped": "how many customers would leave with less marketing",
+}
+
 SAME = "Same as changing nothing"
 
 
 def comparison_sentence(outcome):
     """PLAN.md section 8: how a strategy did against "Change nothing".
 
-    None for "Change nothing" itself, and for a change that never earned less
-    but is not identical either: the plan has no wording for ties.
+    None for "Change nothing" itself.
     """
     share = outcome.chance_of_beating_nothing
     if share is None:
@@ -70,7 +86,11 @@ def comparison_sentence(outcome):
     if outcome.same_as_nothing:
         return f"{outcome.strategy}: {SAME}."
     if not outcome.ever_earns_less and share < 0.8:
-        return None
+        # Never worse, but often exactly equal: not "usually earned less".
+        return (
+            f"{outcome.strategy}: Never earned less than changing nothing; "
+            f"earned more in {_out_of_100(share)} of 100 runs."
+        )
 
     name, how_often = outcome.strategy, in_100(share)
     if share >= 0.8:
@@ -108,3 +128,17 @@ def matters_most_sentence(name, rows):
     if len(moving) > 1:
         text += f" After that, \u201c{moving[1]}\u201d."
     return text
+
+
+def researchable_sentence(name, rows):
+    """The unknown that moves profit most among those the owner can research.
+
+    rows are ranked, largest movement first.
+    """
+    for row in rows:
+        if row.assumption in RESEARCHABLE and row.movement > SAME_MONEY:
+            return (
+                f"{name}: the biggest unknown you can research is "
+                f"{RESEARCHABLE[row.assumption]}."
+            )
+    return None
