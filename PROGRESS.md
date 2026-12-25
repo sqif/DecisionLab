@@ -2,7 +2,7 @@
 
 Read this first in every new chat. Then read only the parts of `PLAN.md` that the step needs.
 
-**Now:** step 2 is done except the live page, which waits for the owner's Streamlit sign-in (25 December 2026). Steps 3 to 6 are done, with three questions open from step 6 (below). Step 7 is next.
+**Now:** step 2 is done except the live page, which waits for the owner's Streamlit sign-in (25 December 2026). Steps 3 to 6 are done, with two questions open from step 6 (below). Step 7 is next.
 
 ## Steps
 
@@ -13,11 +13,11 @@ Read this first in every new chat. Then read only the parts of `PLAN.md` that th
 | 3 | Calculation engine and hand-worked tests | Opus 5.6 | **Done** |
 | 4 | Input screens and demo café | Sonnet 5.6 | **Done** |
 | 5 | 5,000-run simulation and "what matters most" | Opus 5.6 | **Done** |
-| 6 | Charts and strategy comparison | Sonnet 5.6 | **Done**, 3 questions open |
+| 6 | Charts and strategy comparison | Sonnet 5.6 | **Done**, 2 questions open |
 | 7 | Sales file upload, checks, fake data | Sonnet 5.6 | Next |
 | 8 | Price response from sales data | Opus 5.6 | Not started |
 | 9 | Review maths and claims, try to break it | Opus 5.6 | Not started |
-| 10 | Polish, deploy, README, learning guide, feedback form | Sonnet 5.6 | Not started |
+| 10 | Polish, "Assumptions and working" tab, deploy, README, learning guide, feedback form | Sonnet 5.6 | Not started |
 
 ## Done in step 1
 
@@ -145,6 +145,10 @@ Demo café results now: change nothing 1,766 / 5,595 / 10,012; raise prices 10% 
 1. A price cut needing more customers than you can serve: keep the figure, with "That is more than you can serve." (Already built in step 5.)
 2. A strategy identical to changing nothing: say "Same as changing nothing." (Built and tested in step 6.)
 
+## Decided by the owner after step 6
+
+- The "Assumptions and working" tab (PLAN.md section 8) is built in step 10, with the polish.
+
 ## Done in step 6
 
 - Results tab: plain-word sentences first, then for profit, units, revenue and margin a chart comparing up to 4 strategies with the figures under it, the chances, break-even, and ranked "what matters most" charts (figures under "See the figures").
@@ -162,9 +166,8 @@ Demo café results now: change nothing 1,766 / 5,595 / 10,012; raise prices 10% 
 
 ## Questions for the owner (nothing decided, current behaviour in brackets)
 
-1. **The fourth tab, "Assumptions and working"** (PLAN.md section 8) is not clearly part of any step. Build it now, or with the polish in step 10? (Not built. The Results tab says to change inputs on the first two tabs.)
-2. **"The biggest unknown you can research"** appears in the PLAN.md section 8 mock-up. Which unknowns count as ones you can research: only the customer questions, or supplier costs too? (Not shown.)
-3. **A change that is never worse but often only equal**, such as hiring staff who cost AED 0. The plan's wording would call it "usually earned less". What should it say? (No comparison sentence unless it earned more in 80+ of 100; the chances table still shows the figure.)
+1. **"The biggest unknown you can research"** appears in the PLAN.md section 8 mock-up. Which unknowns count as ones you can research: only the customer questions, or supplier costs too? (Not shown.)
+2. **A change that is never worse but often only equal**, such as hiring staff who cost AED 0. The plan's wording would call it "usually earned less". What should it say? (No comparison sentence unless it earned more in 80+ of 100; the chances table still shows the figure.)
 
 ## Next: step 7 (new chat, Sonnet 5.6)
 
