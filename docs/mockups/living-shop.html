@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DECISIONLAB living shop mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f171e;--panel:#18222c;--line:#34454f;--ink:#efe9da;--dim:#98a7ab;--red:#ef5b47;--green:#93c98d;--blue:#86b6cc;--gold:#d8bd83;--head:Marcellus,"Palatino Linotype",serif;--body:Jost,"Century Gothic",sans-serif}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:300 17px/1.55 var(--body)}
+main{max-width:1040px;margin:auto;padding:22px 16px 60px;min-height:100vh}
+h1,h2,.num,b{font-family:var(--head);font-weight:400}
+h1{font-size:24px;letter-spacing:.14em}h2{font-size:22px;color:var(--gold);margin-bottom:8px}
+small{color:var(--dim);font-size:14px}
+button,input,select{font:400 16px var(--body);color:var(--ink);background:none;border:1px solid var(--line);padding:10px 16px}
+button{cursor:pointer}button:hover{border-color:var(--gold)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.go{background:var(--gold);color:#14181c;border-color:var(--gold);font-weight:500}
+select option{background:var(--panel)}
+header{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+#ask{display:flex;gap:8px}#ask input{flex:1;min-width:0;font-size:19px;background:var(--panel);border-color:var(--gold);padding:14px 18px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.chips button{font-size:14px;padding:4px 12px;color:var(--dim)}
+#heard{min-height:26px;color:var(--blue)}
+#boxes{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:8px 0 14px}#boxes label input,#boxes select{display:block;width:170px}
+#shop{width:100%;height:300px;display:block;background:#131d26;border-bottom:3px solid var(--line)}
+#day{display:flex;gap:28px;flex-wrap:wrap;padding:10px 2px;color:var(--dim)}#day b{font-size:24px;color:var(--ink);margin-right:6px}
+.read{display:flex;gap:36px;flex-wrap:wrap;align-items:end;padding:14px 0;border-block:1px solid var(--line);margin-top:6px}
+.num{font-size:clamp(46px,8vw,70px);line-height:1;font-variant-numeric:lining-nums tabular-nums}
+.read b{display:block;font-size:28px}
+#tabs{display:flex;gap:4px;margin:26px 0 0;flex-wrap:wrap}#tabs button{border-bottom:0;font-family:var(--head)}#tabs button.on{background:var(--panel);color:var(--gold)}
+.pane{background:var(--panel);padding:22px}
+.knobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:26px}.knobs output{float:right;font-family:var(--head)}
+input[type=range]{width:100%;padding:0;border:0;appearance:none;background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 2.5%);height:24px;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:5px;height:32px;background:var(--red)}
+input[type=range]::-moz-range-thumb{width:5px;height:32px;border:0;border-radius:0;background:var(--red)}
+.route{display:grid;grid-template-columns:110px 1fr auto;gap:16px;align-items:center;border-top:1px solid var(--line);padding:14px 0}
+.route b{font-size:30px;color:var(--green)}
+#year{width:100%;height:260px;display:block}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+#log{list-style:none;padding:0;color:var(--dim);font-size:15px}
+@media(max-width:620px){.route{grid-template-columns:1fr}#shop{height:260px}.pane{padding:16px}}
+#intro{height:420vh;position:relative}
+#view{position:sticky;top:0;height:100vh;overflow:hidden;background:#0b1015}
+.stage{position:absolute;left:50%;top:50%;width:max(100vw,177.78vh);height:max(56.25vw,100vh);translate:-50% -50%}
+/* door position inside the front picture, as % of the picture */
+#view{--l:44%;--r:56%;--t:20%;--b:81%}
+#rooms,#front,#front div{position:absolute;inset:0;background-size:100% 100%}
+#front{perspective:1400px;transform-origin:50% 55%}
+#rooms{background-image:url(img/cafe-inside.png),radial-gradient(ellipse at 50% 45%,#8a5a2c,#2a1c14 45%,#10211d);transform-origin:50% 50%}
+#facade,#door{background-image:url(img/cafe-front.png),linear-gradient(#1f3a33,#14261f)}
+#facade{clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,var(--l) var(--t),var(--l) var(--b),var(--r) var(--b),var(--r) var(--t),var(--l) var(--t))}
+#door{clip-path:inset(var(--t) calc(100% - var(--r)) calc(100% - var(--b)) var(--l));transform-origin:var(--l) 50%}
+#hello{position:absolute;inset:auto 0 6vh;text-align:center;text-shadow:0 2px 12px #000;pointer-events:none}
+#hello h2{font-size:clamp(30px,5vw,52px);color:var(--ink)}
+#skip{position:absolute;right:16px;top:16px;background:#0f171ecc;z-index:2}
+@media(prefers-reduced-motion:reduce){#intro{display:none}}
+</style></head><body>
+<div id="intro"><div id="view">
+<div class="stage" id="rooms"></div>
+<div class="stage" id="front"><div id="facade"></div><div id="door"></div></div>
+<div id="hello"><h2>DECISIONLAB</h2><p>Scroll to walk into your café</p></div>
+<button id="skip">Skip</button></div></div>
+<main>
+<header><div><h1>DECISIONLAB</h1><small>Mockup. A fictional café with placeholder maths, not the real calculations.</small></div><button id="reset">Start over</button></header>
+
+<form id="ask"><input id="q" aria-label="Ask a what-if question" placeholder="What if I fire one employee?" autocomplete="off"><button class="go">Ask</button></form>
+<div class="chips" id="chips"><button>Fire one employee</button><button>Raise prices 10%</button><button>A competitor opens nearby</button><button>I want 10,000 a month</button><button>Open on Fridays</button></div>
+<p id="heard" role="status"></p>
+<form id="boxes" hidden><label>Customers, % more or fewer<input type="number" id="bu" value="0" min="-90" max="200"></label>
+<label>Each month it<select id="bs"><option value="1">costs me more</option><option value="-1">saves me money</option></select></label>
+<label>By how much, AED<input type="number" id="bx" value="0" min="0" step="250"></label><button class="go">Show me</button></form>
+
+<canvas id="shop" role="img" aria-label="The café with customers queuing"></canvas>
+<div id="day"></div>
+<div class="read" aria-live="polite"><div><small>A typical month's profit, AED</small><div class="num" id="ty"></div></div>
+<div><small>Bad month</small><b id="bd" style="color:var(--red)"></b></div><div><small>Good month</small><b id="gd" style="color:var(--green)"></b></div>
+<div><small>Beats changing nothing</small><b id="bt"></b></div><div><small>Loses money</small><b id="ls"></b></div></div>
+
+<nav id="tabs"><button data-t="move" class="on">Try a move</button><button data-t="goal">Reach a goal</button><button data-t="time">The year ahead</button></nav>
+<section class="pane" id="move"><div class="knobs">
+<label>Price <output id="po"></output><input type="range" id="p" min="-10" max="20" value="0"></label>
+<label>Extra marketing <output id="mo"></output><input type="range" id="m" min="0" max="4000" step="250" value="0"></label>
+<label>Staff <output id="so"></output><input type="range" id="s" min="-2" max="2" value="0"></label></div></section>
+
+<section class="pane" id="goal" hidden><form class="row" id="gf"><label>I want a month to earn at least AED <input type="number" id="target" value="10000" step="500" style="width:130px"></label><button class="go">Find ways</button></form>
+<div id="routes"></div></section>
+
+<section class="pane" id="time" hidden><div class="row"><button class="go" id="play">Play 12 months</button><label>Cash you start with, AED <input type="number" id="cash" value="15000" min="0" step="1000" style="width:130px"></label><small>Your estimate</small></div>
+<canvas id="year" role="img" aria-label="Monthly profit bars and cash balance over a year"></canvas>
+<p id="ysum"></p><ul id="log"></ul></section>
+</main>
+<script>
+const $=id=>document.getElementById(id),f=n=>(Math.round(n)+0).toLocaleString("en-US");
+const B={price:21,units:4000,cost:7,fixed:22000,staff:5,pay:4000,mkt:2000,cap:4500};
+const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function rng(seed){return()=>(seed=seed*16807%2147483647)/2147483647}
+function tri(r,a,m,b){const u=r(),c=(m-a)/(b-a);return u<c?a+Math.sqrt(u*(b-a)*(m-a)):b-Math.sqrt((1-u)*(b-a)*(b-m))}
+const R=rng(11),DRAWS=Array.from({length:600},()=>({busy:tri(R,.875,1,1.175),e:tri(R,.4,.8,2),cost:tri(R,1.05,1.1,1.18),ad:tri(R,.01,.032,.05)}));
+const MID={busy:1,e:.8,cost:1.1,ad:.032},ZERO={p:0,m:0,s:0,x:0,u:0,name:"Change nothing"};
+let S={...ZERO};
+function month(c,d,season=1,cust=0,cost=1){
+const demand=Math.max(0,B.units*d.busy*season*(1-d.e*c.p/100)*(1+d.ad*c.m/1000*(1-c.m/12000))*(1+(c.u+cust)/100));
+const cap=B.cap*(1+.2*c.s),served=Math.min(demand,cap);
+const profit=served*(B.price/1.05*(1+c.p/100)-B.cost*d.cost*cost)-B.fixed-(B.staff+c.s)*B.pay-B.mkt-c.m-c.x;
+return{profit,demand,served,cap}}
+const BASE=DRAWS.map(d=>month(ZERO,d).profit);
+function stats(c,target){
+let beat=0,lose=0,hit=0;const v=DRAWS.map((d,i)=>{const y=month(c,d).profit;if(y>BASE[i]+1)beat++;if(y<0)lose++;if(y>=target)hit++;return y}).sort((a,b)=>a-b),n=v.length;
+return{bad:v[n*.1|0],typ:v[n/2|0],good:v[n*.9|0],beat:Math.round(100*beat/n),lose:Math.round(100*lose/n),hit:Math.round(100*hit/n)}}
+const moneyWord=n=>n<0?"saves AED "+f(-n):"costs AED "+f(n);
+function set(c){S={...ZERO,...c};$("p").value=S.p;$("m").value=S.m;$("s").value=S.s;draw()}
+function draw(){
+const r=stats(S),same=!S.p&&!S.m&&!S.s&&!S.x&&!S.u,m=month(S,MID),full=month({...S,p:0},MID);
+$("po").textContent=(S.p>0?"+":"")+S.p+"%";$("mo").textContent="+AED "+f(S.m);$("so").textContent=(S.s>0?"+":"")+S.s;
+$("ty").textContent=f(r.typ);$("bd").textContent=f(r.bad);$("gd").textContent=f(r.good);$("bt").textContent=same?"today":r.beat+" in 100";$("ls").textContent=r.lose+" in 100";
+const price=Math.max(0,Math.round((full.demand-m.demand)/30)),queue=Math.max(0,Math.round((m.demand-m.served)/30));
+$("day").innerHTML="<span><b>"+f(m.served/30)+"</b>customers served a day</span><span><b style='color:var(--red)'>"+price+"</b>put off by the price</span><span><b style='color:var(--red)'>"+queue+"</b>give up on the queue</span><span><b>"+(B.staff+S.s)+"</b>staff</span>";
+shop.staff=Math.max(0,B.staff+S.s);shop.arrive=m.demand/B.units;shop.turn=price/(price+m.demand/30);shop.over=m.demand/m.cap;shop.price=B.price*(1+S.p/100);shop.ads=S.m>0;
+drawn=false;if(calm)still();year(0);if(!$("routes").dataset.old)$("routes").textContent=""}
+
+/* the living shop */
+const shop={people:[],t:0,next:0};let drawn=false;
+const cv=$("shop"),g=cv.getContext("2d");
+function size(c){const w=c.clientWidth,h=c.clientHeight,d=devicePixelRatio||1;if(c.width!==Math.round(w*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}const x=c.getContext("2d");x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);return[w,h,x]}
+function person(x,y,col,apron,step=0){g.fillStyle=col;g.beginPath();g.arc(x,y-34,7,0,7);g.fill();g.beginPath();g.roundRect(x-8,y-26,16,20,7);g.fill();g.fillRect(x-6+step,y-7,4,9);g.fillRect(x+2-step,y-7,4,9);if(apron){g.fillStyle="#d8bd83";g.fillRect(x-6,y-18,12,12)}}
+const slot=(i,w)=>{const per=Math.max(3,Math.floor((w-230)/28));return[170+(i%per)*28,cv.clientHeight-28-Math.floor(i/per)*46]};
+function scene(){
+const[w,h]=size(cv),floor=h-28;
+g.fillStyle="#1d2a35";for(let x=170;x<w-110;x+=190){g.fillRect(x,28,120,78);g.fillStyle="#d8bd8322";g.fillRect(x+6,34,108,66);g.fillStyle="#1d2a35";g.fillRect(x+58,34,4,66)}
+g.fillStyle="#d8bd83";g.font="22px Marcellus,serif";g.textAlign="left";g.fillText("Café",20,34);g.font="15px Jost,sans-serif";g.fillStyle="#efe9da";g.fillText("Average spend AED "+shop.price.toFixed(1),20,58);
+if(shop.ads){g.fillStyle="#86b6cc";g.fillText("New adverts running",20,80)}
+for(let i=0;i<shop.staff;i++)person(30+i*(90/Math.max(1,shop.staff-1||1)),floor-30,"#efe9da",true,0);
+g.fillStyle="#2b3b47";g.fillRect(12,floor-42,128,44);g.fillStyle="#d8bd83";g.fillRect(12,floor-46,128,5);
+g.strokeStyle="#34454f";g.lineWidth=3;g.strokeRect(w-62,floor-90,48,90);g.fillStyle="#98a7ab";g.textAlign="center";g.fillText("Door",w-38,floor-98);
+for(const p of shop.people){person(p.x,p.y,p.col,false,p.moving?Math.sin(shop.t/4+p.id)*2:0);if(p.say){g.fillStyle="#ef5b47";g.font="13px Jost,sans-serif";g.fillText(p.say,Math.min(w-45,Math.max(45,p.x)),p.y-50)}}}
+let id=0;
+function tick(){
+const w=cv.clientWidth,floor=cv.clientHeight-28;shop.t++;
+const q=shop.people.filter(p=>p.state==="queue"),room=Math.max(5,Math.floor((w-230)/28))*(shop.over>1?3:1);
+if(--shop.next<=0){shop.next=Math.max(10,34/Math.max(.2,shop.arrive));
+const off=Math.random()<shop.turn,p={id:id++,x:w-38,y:floor,col:off?"#ef5b47":"#86b6cc",state:off?"off":"queue",life:0,say:off?"too pricey":""};
+if(!off&&shop.over>1&&Math.random()<1-1/shop.over){p.state="quit";p.wait=90}
+shop.people.push(p)}
+if(shop.t%Math.round(30*Math.max(1,shop.over*1.6)*5/Math.max(1,shop.staff))===0&&q.length){q[0].state="served";q[0].col="#93c98d";q[0].life=0}
+let i=0;for(const p of shop.people){p.life++;let tx=p.x,ty=p.y;
+if(p.state==="queue"||p.state==="quit"){[tx,ty]=slot(Math.min(i++,room),w);if(p.state==="quit"&&p.life>p.wait){p.state="off";p.col="#ef5b47";p.say="queue too long"}}
+else if(p.state==="served"){tx=150;ty=floor;if(p.life>55)p.gone=true}
+else{tx=w+40;ty=floor;if(p.life>130)p.gone=true}
+const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy),v=p.state==="off"?1.6:3.4;p.moving=d>1;if(d>v){p.x+=dx/d*v;p.y+=dy/d*v}else{p.x=tx;p.y=ty}}
+shop.people=shop.people.filter(p=>!p.gone).slice(-60)}
+function still(){shop.people=[];for(let i=0;i<500;i++)tick();scene()}
+function loop(){tick();scene();requestAnimationFrame(loop)}
+
+/* the year ahead */
+const MONTHS="Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" "),SEASON=[1.05,1.05,1.03,1,.94,.85,.83,.85,.97,1.03,1.08,1.12];
+const EVENTS=[{t:"The fridge breaks. AED 3,500 to replace it.",once:3500},{t:"A competitor opens nearby. 8% fewer customers from now on.",cust:-8},{t:"Your supplier raises prices 7%.",cost:.07},{t:"A nearby office fills up. 6% more customers from now on.",cust:6},{t:"Rent review. AED 1,500 more each month.",monthly:1500}];
+function life(c,seed){const r=rng(seed*7919%2147483646+1);r();r();let cash=+$("cash").value||0,cust=0,cost=1,monthly=0;const out=[];
+for(let i=0;i<12;i++){const d=DRAWS[r()*600|0];let ev=r()<.22?EVENTS[r()*EVENTS.length|0]:null,once=0;
+if(ev){cust+=ev.cust||0;cost+=ev.cost||0;monthly+=ev.monthly||0;once=ev.once||0}
+const y=month(c,d,SEASON[i],cust,cost).profit-monthly-once;cash+=y;out.push({y,cash,ev})}return out}
+let seed=3,timer;
+function year(n){
+const[w,h,x]=size($("year"));if(!w)return;const a=life(S,seed),b=life(ZERO,seed),all=[...a,...b].flatMap(m=>[m.cash,m.y]).concat(0,+$("cash").value||0);
+const hi=Math.max(...all),lo=Math.min(...all),Y=v=>12+(hi-v)/(hi-lo||1)*(h-42),X=i=>(i+.5)*w/12;
+x.fillStyle="#34454f";x.fillRect(0,Y(0),w,1);x.font="13px Jost,sans-serif";x.textAlign="center";
+MONTHS.forEach((m,i)=>{x.fillStyle="#98a7ab";x.fillText(m,X(i),h-6)});
+a.slice(0,n).forEach((m,i)=>{x.fillStyle=m.y<0?"#ef5b47":"#86b6cc";x.fillRect(X(i)-w/40,Math.min(Y(0),Y(m.y)),w/20,Math.abs(Y(m.y)-Y(0)));if(m.ev){x.fillStyle="#d8bd83";x.beginPath();x.arc(X(i),8,5,0,7);x.fill()}});
+const line=(arr,col,dash)=>{x.strokeStyle=col;x.lineWidth=2.5;x.setLineDash(dash);x.beginPath();arr.slice(0,n).forEach((m,i)=>i?x.lineTo(X(i),Y(m.cash)):x.moveTo(X(i),Y(m.cash)));x.stroke();x.setLineDash([])};
+line(b,"#98a7ab",[5,5]);line(a,"#efe9da",[]);
+$("log").innerHTML=a.slice(0,n).map((m,i)=>m.ev?"<li>"+MONTHS[i]+": "+m.ev.t+"</li>":"").join("");
+if(!n){$("ysum").textContent="Press play. White line: your cash with this move. Dashed: changing nothing. Blue and red bars: each month's profit or loss.";return}
+if(n<12){$("ysum").textContent=MONTHS[n-1]+": cash AED "+f(a[n-1].cash);return}
+let out=0,ends=[];for(let k=1;k<=300;k++){const l=life(S,k+100);if(l.some(m=>m.cash<0))out++;ends.push(l[11].cash)}ends.sort((p,q)=>p-q);
+$("ysum").textContent="This year ends with AED "+f(a[11].cash)+". Across 300 possible years, a typical one ends with AED "+f(ends[150])+", a bad one AED "+f(ends[30])+", a good one AED "+f(ends[270])+". Cash runs out in "+Math.round(out/3)+" of 100."}
+$("play").onclick=()=>{clearInterval(timer);seed++;let n=0;if(calm)return year(12);timer=setInterval(()=>{year(++n);if(n===12)clearInterval(timer)},420)};
+$("cash").oninput=()=>{clearInterval(timer);year(0)};
+
+/* goal mode */
+const describe=c=>[c.p?(c.p>0?"raise prices "+c.p+"%":"cut prices "+-c.p+"%"):"keep prices",c.m?"add AED "+f(c.m)+" of marketing":"same marketing",c.s>0?"hire one person":c.s<0?"run with one fewer person":"same team"].join(", ");
+function find(){
+const t=+$("target").value,all=[];
+for(let p=-10;p<=20;p+=2)for(let m=0;m<=4000;m+=1000)for(let s=-1;s<=1;s++){const c={p,m,s,x:0,u:0},r=stats(c,t);all.push({c,r})}
+all.sort((a,b)=>b.r.hit-a.r.hit||b.r.bad-a.r.bad);
+const top=[];for(const a of all){if(top.every(b=>Math.abs(a.c.p-b.c.p)>=6||a.c.s!==b.c.s||Math.abs(a.c.m-b.c.m)>=2000))top.push(a);if(top.length===3)break}
+const box=$("routes");box.textContent="";
+const head=document.createElement("p");head.textContent=top[0].r.hit<15?"AED "+f(t)+" a month is out of reach with price, marketing and staff alone. The closest tries:":"The three best ways found. The big number is how many months in 100 reach AED "+f(t)+".";box.append(head);
+top.forEach(({c,r})=>{const d=document.createElement("div");d.className="route";d.innerHTML="<b>"+r.hit+" in 100</b><div>"+describe(c)+"<br><small>Typical "+f(r.typ)+", bad month "+f(r.bad)+", good month "+f(r.good)+"</small></div><button>Try it</button>";
+d.lastChild.onclick=()=>{box.dataset.old=1;set({...c,name:describe(c)});delete box.dataset.old;document.querySelector("main").scrollIntoView({behavior:calm?"auto":"smooth"})};box.append(d)})}
+$("gf").onsubmit=e=>{e.preventDefault();find()};
+
+/* ask bar: the mockup only knows a few shapes of question */
+function tab(t){document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));["move","goal","time"].forEach(i=>$(i).hidden=i!==t);if(t==="time")year(0)}
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>tab(b.dataset.t));
+function ask(text){
+const t=text.toLowerCase().replace(/(\d),(\d)/g,"$1$2"),n=+(t.match(/\d+(\.\d+)?/)||[])[0],say=m=>$("heard").textContent=m;$("boxes").hidden=true;if(!t.trim())return;
+const done=(c,m)=>{set(c);say("I read that as: "+m+".")};
+if(/i want|goal|earn at least|make .*a month/.test(t)&&n>=500){$("target").value=n;tab("goal");find();return say("I read that as a goal of AED "+f(n)+" a month.")}
+if(/fire|let .*go|lay ?off/.test(t))return done({s:-1},"one fewer person. That saves their pay and you can serve fewer customers");
+if(/hire/.test(t))return done({s:1},"one more person. That adds their pay and you can serve more customers");
+if(/price/.test(t)&&/raise|increase|up|cut|lower|drop|down|reduce/.test(t)){const down=/cut|lower|drop|down|reduce/.test(t),v=Math.min(down?10:20,n||10);return done({p:down?-v:v},(down?"a ":"a ")+v+"% price "+(down?"cut":"rise"))}
+if(/competitor|new (café|cafe|shop)/.test(t))return done({u:-10},"10% fewer customers. Change the number if you expect something else");
+if(/rent/.test(t)&&n)return done({x:/less|lower|down|cheaper/.test(t)?-n:n},"rent that "+moneyWord(/less|lower|down|cheaper/.test(t)?-n:n)+" a month");
+if(/market|advert|instagram/.test(t))return done({m:Math.min(4000,n||2000)},"AED "+f(Math.min(4000,n||2000))+" more on marketing each month");
+say("I need two things from you to work this out. This mockup knows only a few questions; the real one would use AI to read any wording.");$("boxes").hidden=false}
+$("ask").onsubmit=e=>{e.preventDefault();ask($("q").value)};
+$("chips").onclick=e=>{if(e.target.tagName==="BUTTON"){$("q").value=e.target.textContent;ask($("q").value)}};
+$("boxes").onsubmit=e=>{e.preventDefault();const u=Math.max(-90,Math.min(200,+$("bu").value)),x=+$("bs").value*Math.abs(+$("bx").value);
+if(!u&&!x)return $("heard").textContent="Change at least one of the two numbers.";set({u,x});$("heard").textContent="Your estimate for “"+$("q").value+"”: "+(u?Math.abs(u)+"% "+(u>0?"more":"fewer")+" customers":"same customers")+(x?", and it "+moneyWord(x)+" a month.":".")};
+for(const k of["p","m","s"])$(k).oninput=()=>{S[k]=+$(k).value;clearInterval(timer);$("heard").textContent="";draw()};
+$("reset").onclick=()=>{clearInterval(timer);$("q").value="";$("heard").textContent="";$("boxes").hidden=true;$("boxes").reset();shop.people=[];set(ZERO);tab("move");$("routes").textContent=""};
+addEventListener("resize",()=>{if(calm)still();year(0)});
+/* walking in: scroll drives zoom, then door, then the step inside */
+const part=(v,a,b)=>Math.max(0,Math.min(1,(v-a)/(b-a)));
+function walk(){const i=$("intro");if(!i.offsetHeight)return;const v=part(scrollY,0,i.offsetHeight-innerHeight),near=part(v,0,.5),open=part(v,.45,.72),go=part(v,.68,1);
+$("front").style.transform="scale("+(1+near*.9+go*go*4)+")";$("front").style.opacity=1-part(go,.45,1);
+$("door").style.transform="rotateY("+(-105*open)+"deg)";$("rooms").style.transform="scale("+(1+.25*go)+")";
+$("rooms").style.filter="brightness("+(.55+.45*part(v,.6,.9))+")";$("hello").style.opacity=1-part(v,0,.15)}
+addEventListener("scroll",walk,{passive:true});walk();
+$("skip").onclick=()=>document.querySelector("main").scrollIntoView();
+set(ZERO);if(!calm){for(let i=0;i<500;i++)tick();loop()}
+</script></body></html>
