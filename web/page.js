@@ -935,7 +935,7 @@
     const scale = Math.min((room - gap * 5) / total, (room * 0.72) / Math.max(1, now.likely.revenue));
     const srcH = total * scale, srcY = Math.max(30, (H - srcH) / 2 - 6);
     const parts = PARTS.filter(([k]) => k !== "other" || v.other > 0).map(([k, n, c]) => ({ k, n, c: C[c], h: Math.max(k === "keep" ? 0 : 1, v[k]) * scale, amt: v[k] }));
-    const slot = 40;
+    const slot = Math.max(30, Math.min(40, (H - pad) / PARTS.length - 4)); // tighter rows on short screens, so "You keep" stays visible
     let need = 0;
     parts.forEach((p) => (need += Math.max(p.h, slot)));
     const g2 = Math.max(6, Math.min(gap, (H - pad - need) / (parts.length - 1)));
