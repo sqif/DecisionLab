@@ -108,12 +108,85 @@
       };
     }
 
+    // The picture. Customers lost (or, for a price cut, gained) out of every
+    // 100 at your likely guess, with the most and least it could be.
+    function reaction(state, point) {
+      const [outside] = likely();
+      const answers = lab.at(page.answers(), point);
+      const { business } = page.evaluate(state);
+      const now = lab.play_out(business, NOTHING, outside, answers);
+      const then = lab.play_out(business, page.strategy(state), outside, answers);
+      return Math.abs(1 - then.demand / now.demand) * 100;
+    }
+
+    function picture({ state }) {
+      const { business, errors } = page.evaluate(state);
+      if (errors.length) return "";
+      const loss = lab.break_even_loss(business, page.strategy(state), ...likely());
+      if (loss === null) return "";
+      const rise = loss > 0;
+      const limit = Math.abs(loss) * 100;
+      const guess = reaction(state, "likely");
+      const both = [reaction(state, "low"), reaction(state, "high")];
+      const [least, most] = [Math.min(...both), Math.max(...both)];
+      const top = Math.min(100, Math.ceil((Math.max(limit, most) * 1.25 + 1) / 5) * 5);
+      const at = (n) => Math.min(100, (100 * n) / top).toFixed(1) + "%";
+      // The same rounding as the sentence underneath.
+      const shown = rise ? lab.fixed(limit, 0) : String(Math.ceil(Number(limit.toFixed(6))));
+      const whole = (n) => lab.fixed(n, 0);
+      // Safe: a rise that loses fewer than the limit, a cut that gains more.
+      const safe = (n) => (rise ? n < limit : n >= limit);
+      const verdict = safe(least) && safe(most)
+        ? ["good", "Even your worst guess is on the safe side."]
+        : safe(guess)
+          ? ["near", "Your likely guess is safe, but your worst guess is not."]
+          : ["over", "Your likely guess is on the wrong side."];
+
+      let people = "";
+      if (rise) {
+        const lose = Math.round(guess), room = Math.round(limit);
+        for (let i = 0; i < 100; i++) {
+          people += "<i class='" + (i < lose ? "gone" : i < room ? "room" : "") + "'></i>";
+        }
+        people =
+          "<div class='people' role='img' aria-label='Of 100 customers, you expect to lose " + lose +
+          " and can afford to lose " + room + "'>" + people + "</div>" +
+          "<p class='key'><span><i></i>Stay</span><span><i class='gone'></i>You expect to lose</span>" +
+          "<span><i class='room'></i>More you could lose</span></p>";
+      }
+
+      return (
+        "<figure class='even'>" +
+        "<p class='big'><b>" + shown + "</b><span>" +
+        (rise ? "customers in every 100 is the most you can lose" : "more customers per 100 is the least you need") +
+        "</span></p>" +
+        people +
+        "<div class='meter" + (rise ? "" : " cut") + "' style='--limit:" + at(limit) + "' role='img' aria-label='Break-even at " +
+        shown + ". Your guess is " + whole(guess) + ", from " + whole(least) + " to " + whole(most) + "'>" +
+        "<em class='range-guess' style='left:" + at(least) + ";width:calc(" + at(most) + " - " + at(least) + ")'></em>" +
+        "<em class='dot' style='left:" + at(guess) + "'></em><em class='edge' style='left:" + at(limit) + "'></em></div>" +
+        "<p class='scale'><span>0</span><span>" + top + (rise ? " lost" : " gained") + "</span></p>" +
+        "<p class='note'>Line: break-even. Dot: your likely guess, " + whole(guess) + ". Shaded: " + whole(least) +
+        " to " + whole(most) + ".</p>" +
+        "<p class='verdict " + verdict[0] + "'>" + verdict[1] + "</p>" +
+        "</figure>"
+      );
+    }
+
     function break_even() {
       const list = subjects();
       const priced = list.filter((subject) => subject.state.price_change);
-      if (!priced.length) return para("Break-even is about a price change. Try a new price to see it.");
+      if (!priced.length) {
+        return (
+          "<figure class='even empty'><div class='meter' style='--limit:55%'><em class='edge' style='left:55%'></em></div>" +
+          "<p>How many customers can you lose before a higher price stops paying? Try a price to see.</p>" +
+          "<button type='button' class='main' id='try-price'>Try raising prices 10%</button></figure>"
+        );
+      }
       const found = priced.map((subject) => ({ name: subject.name, ...break_even_for(subject) }));
-      let html = found.map((f) => para(f.sentence ?? (list.length > 1 ? f.name + ": " : "") + f.why)).join("");
+      let html = found
+        .map((f, i) => (f.sentence ? picture(priced[i]) : "") + para(f.sentence ?? (list.length > 1 ? f.name + ": " : "") + f.why))
+        .join("");
       if (found.some((f) => f.sentence)) {
         html += para(
           "Worked out with your likely supplier cost, for a month when you are not full. " +
@@ -284,6 +357,10 @@
     const draw = () => Object.keys(PARTS).forEach(draw_one);
 
     for (const id of Object.keys(PARTS)) part(id).addEventListener("toggle", () => draw_one(id));
+
+    part("even").addEventListener("click", (e) => {
+      if (e.target.id === "try-price") document.querySelector("#moves .move[data-k='price']").click();
+    });
 
     part("compare").addEventListener("click", (e) => {
       const drop = e.target.dataset.drop;
