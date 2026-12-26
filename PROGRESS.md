@@ -329,5 +329,8 @@ The brief's "Done" list: a real owner trying it is still open. The rest is done.
 ## Top tabs (27 December 2026)
 
 - The owner did not want the four sections opening one under another. They are now tabs along the top of the web page (`web/layout.js`); the river stays and only the panel beside it changes. The side-tab trial (`web/tabs.html`) is removed. Not yet published.
-- Break-even tab redone at the owner's request: it now answers for any change (price, staff, adverts, own numbers) with good, in the middle or bad, and bars for today, the likely guess and the worst guess. Thresholds: within AED 100 of today counts as the middle. Not yet published.
+- Break-even tab redone at the owner's request: it now answers for any change (price, staff, adverts, own numbers) with good, in the middle or bad, and bars for today, the likely guess and the worst guess. Thresholds: within a thousandth of the month's sales of today counts as the middle. Not yet published.
 - A "Full screen" button at the top right of the panel puts the river away and lists all five views down one page; pressing it again brings the river back. Not yet published.
+- Added a fourth suggested move, "Find a cheaper supplier" (10% less per sale), which shows as a good move.
+- Added "+ Add your own move" under the suggested moves (price, adverts, staff, cost of one sale, rent). Moves are not saved.
+- Full test of the web page (every control, odd inputs, sales files, phone size, dark mode). Fixed: an empty "cost of one sale" or "rent and bills" box was counted as AED 0; a minus sign in the goal result; the heading crowding the river on a phone.

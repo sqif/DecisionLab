@@ -25,7 +25,22 @@
 
     <div id="tabs" role="tablist"><button role="tab" data-t="moves" aria-selected="true">Try a move</button><button role="tab" data-t="knobs" aria-selected="false">Change numbers</button><button role="tab" data-t="guesses" aria-selected="false">Your guesses</button><button role="tab" data-t="goal" aria-selected="false">Reach a goal</button></div>
 
-    <div id="moves"></div>
+    <div id="moves">
+      <div id="movelist"></div>
+      <button id="addmove" type="button">+ Add your own move</button>
+      <form id="newmove" hidden autocomplete="off" novalidate>
+        <input id="m-name" placeholder="What is it? e.g. open later" maxlength="30" aria-label="Name of the move">
+        <p class="note">Fill in only what changes. Use a minus sign for less.</p>
+        <label>Price change, % <input id="m-price" type="number" step="any"></label>
+        <label>Adverts a month, AED more <input id="m-mkt" type="number" step="any"></label>
+        <label>People on staff, more <input id="m-staff" type="number" step="1"></label>
+        <label>Cost of one sale, AED more <input id="m-cost" type="number" step="any"></label>
+        <label>Rent and bills a month, AED more <input id="m-rent" type="number" step="any"></label>
+        <p id="m-wrong" class="bad" role="alert"></p>
+        <div class="row"><button class="main">Add the move</button><button type="button" id="m-cancel">Cancel</button></div>
+      </form>
+      <p class="note">Each figure is the change in a typical month, compared with today.</p>
+    </div>
 
     <div id="knobs" hidden>
       <div id="sliders"></div>

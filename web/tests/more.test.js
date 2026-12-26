@@ -83,13 +83,14 @@ test("a kept option that is still being tried is shown once", () => {
   assert.equal(page.words("even").match(/this beats changing nothing/g).length, 1);
 });
 
-test("break-even says why an option that changes more than the price has none", () => {
+test("break-even answers for an option that changes more than the price", () => {
   const page = open_page();
   page.try_out({ price_change: 10, mkt: 4000 });
   page.keep();
   page.try_out({});
 
-  assert.match(page.words("even"), /Option 1: .*only change/);
+  assert.match(page.words("even"), /Option 1: price \+10%, adverts AED 4,000 a month .*(Good move|In the middle|Bad move)/);
+  assert.match(page.words("even"), /What you keep in a month/);
 });
 
 test("the sections count in months, as the top of the page does", () => {

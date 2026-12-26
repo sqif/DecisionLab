@@ -135,10 +135,11 @@
       const worst = Math.min(...months.map((month) => month.profit));
       const unsure = guess - worst > 1;
 
-      const kind = Math.abs(guess - now.profit) < 100 ? "near" : guess < now.profit ? "over" : worst < now.profit ? "near" : "good";
+      const same = Math.abs(guess - now.profit) < Math.max(1, now.revenue / 1000);
+      const kind = same ? "near" : guess < now.profit ? "over" : worst < now.profit ? "near" : "good";
       const [title, text] = {
         good: ["Good move", "Above break-even. It boosts your profit" + (unsure ? ", even if it goes badly." : " in a normal month.")],
-        near: Math.abs(guess - now.profit) < 100
+        near: same
           ? ["In the middle", "About break-even. You’d keep about the same as today."]
           : ["In the middle", "Above break-even with your guess, below it if things go badly."],
         over: ["Bad move", "Below break-even. You’d keep less than today."],

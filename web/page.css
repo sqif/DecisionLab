@@ -164,3 +164,15 @@ header button{white-space:nowrap}
 #stage.play[data-full] #dock{flex:1;min-height:0;max-height:none;margin:60px 0 0;border:0;padding:8px max(18px,calc(50% - 380px)) 40px;overscroll-behavior:contain}
 #stage[data-full] #more>details{display:block;border-top:2px solid var(--rule);margin-top:28px;padding-top:8px}
 #stage[data-full] #more>details>summary{display:block;list-style:none;pointer-events:none;font:700 24px var(--head);padding:8px 0}
+
+/* your own moves */
+#addmove{width:100%;border-style:dashed}
+#newmove{display:grid;gap:8px}
+#newmove label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px}
+#newmove input{background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:7px 10px;font:inherit;color:var(--ink);min-width:0}
+#newmove label input{width:110px;flex:none}
+.ownmove{display:flex;gap:8px;align-items:center;margin-bottom:8px}.ownmove .move{margin:0}.ownmove>[data-rm]{width:32px;height:32px;padding:0;flex:none}
+#moves>.note{margin-top:8px}
+
+/* the heading keeps its room on a phone */
+.play #head{flex:none}

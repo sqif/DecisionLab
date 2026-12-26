@@ -69,8 +69,9 @@
   // per sale with the cost of one sale.
   const with_own = (business) => ({
     ...business,
-    fixed_costs: business.fixed_costs + own_total("month"),
-    cost_per_unit: business.cost_per_unit + own_total("sale"),
+    // An empty box stays empty, so that it is reported and not counted as 0.
+    fixed_costs: business.fixed_costs === null ? null : business.fixed_costs + own_total("month"),
+    cost_per_unit: business.cost_per_unit === null ? null : business.cost_per_unit + own_total("sale"),
   });
 
   // The business as the "Change numbers" sliders describe it. More customers
@@ -229,33 +230,112 @@
     { id: "price", key: "price_change", name: "Raise prices 10%", why: "Some customers leave, the rest pay more", to: () => 10 },
     { id: "staff", key: "staff", name: "Let one person go", why: "Save their pay, but serve fewer people", to: () => base.staff - 1 },
     { id: "mkt", key: "mkt", name: "Advertise more", why: "AED 2,000 more a month brings more people", to: () => base.marketing + 2000 },
+    { id: "cost", key: "cost", name: "Find a cheaper supplier", why: "If you can pay 10% less for what you sell", to: () => round9(base.cost_per_unit * 0.9) },
   ];
-  const possible = (move) => move.id !== "staff" || base.staff >= 2;
+  const possible = (move) =>
+    move.id === "staff" ? base.staff >= 2 : move.id !== "cost" || base.cost_per_unit > 0;
 
-  function moves_html() {
-    return MOVES.map((move) => {
-      const on = possible(move) && S[move.key] === move.to();
-      let change = "";
-      if (possible(move) && !now.errors.length) {
-        const one = evaluate({ ...today_state(), [move.key]: move.to() });
-        if (!one.errors.length) {
-          const d = one.typical - now.typical;
-          change = "<em style='color:var(" + (d >= 0 ? "--keep" : "--short") + ")'>" + signed(d) + "</em>";
-        }
-      }
-      return (
-        "<button type='button' class='move' data-k='" + move.id + "' aria-pressed='" + on + "'" + (possible(move) ? "" : " disabled") +
-        "><span><b>" + move.name + "</b><small>" + move.why + "</small></span>" + change + "</button>"
-      );
-    }).join("") + "<p class='note'>Each figure is the change in a typical month, compared with today.</p>";
+  // Your own moves are kept as how much more or less each thing gets, so they
+  // still make sense after your numbers change. Nothing is saved.
+  const mine_moves = [];
+  const OWN_PARTS = [["price", "price_change"], ["mkt", "mkt"], ["staff", "staff"], ["cost", "cost"], ["rent", "rent"]];
+  const own_words = {
+    price_change: (v) => "price " + signed_number(v) + "%",
+    mkt: (v) => "adverts " + signed(v),
+    staff: (v) => "staff " + signed_number(v),
+    cost: (v) => "cost of one sale " + (v > 0 ? "+" : "−") + "AED " + lab.fixed(Math.abs(v), 2),
+    rent: (v) => "rent and bills " + signed(v),
+  };
+  const signed_number = (v) => (v > 0 ? "+" : "−") + Math.abs(v);
+
+  // What a move would set each thing to, from today's numbers.
+  function changes_of(move) {
+    if (!move.more) return { [move.key]: move.to() };
+    const today = today_state();
+    return Object.fromEntries(Object.entries(move.more).map(([key, v]) => [key, round9(today[key] + v)]));
   }
+  const all_moves = () => [...MOVES, ...mine_moves];
+  const chosen = (move) => Object.entries(changes_of(move)).every(([key, v]) => S[key] === v);
+
+  // Why these numbers cannot be used, or "".
+  function move_wrong(changes) {
+    if (changes.price_change <= -100) return "A price cannot fall by 100% or more.";
+    if (changes.mkt < 0) return "Adverts cannot go below AED 0.";
+    if (changes.staff < 1 || !Number.isInteger(changes.staff ?? 1)) return "Staff must be a whole number, at least 1.";
+    if (changes.cost < 0) return "The cost of one sale cannot go below AED 0.";
+    if (changes.rent < 0) return "Rent and bills cannot go below AED 0.";
+    return "";
+  }
+
+  function move_html(move) {
+    const usable = move.more ? !move_wrong(changes_of(move)) : possible(move);
+    const on = usable && chosen(move);
+    let change = "";
+    if (usable && !now.errors.length) {
+      const one = evaluate({ ...today_state(), ...changes_of(move) });
+      if (!one.errors.length) {
+        const d = one.typical - now.typical;
+        change = "<em style='color:var(" + (d >= 0 ? "--keep" : "--short") + ")'>" + signed(d) + "</em>";
+      }
+    }
+    const why = move.more
+      ? Object.entries(move.more).map(([key, v]) => own_words[key](v)).join(", ")
+      : move.why;
+    const button =
+      "<button type='button' class='move' data-k='" + move.id + "' aria-pressed='" + on + "'" + (usable ? "" : " disabled") +
+      "><span><b>" + clean(move.name) + "</b><small>" + clean(why) + "</small></span>" + change + "</button>";
+    if (!move.more) return button;
+    return "<div class='ownmove'>" + button + "<button type='button' data-rm='" + move.id +
+      "' aria-label='Remove " + clean(move.name) + "'>×</button></div>";
+  }
+
+  const moves_html = () => all_moves().map(move_html).join("");
+
+  let next_own = 1;
+  const close_move_form = () => {
+    $("newmove").reset();
+    $("newmove").hidden = true;
+    $("addmove").hidden = false;
+    $("m-wrong").textContent = "";
+  };
+  $("addmove").onclick = () => {
+    $("newmove").hidden = false;
+    $("addmove").hidden = true;
+    $("m-name").focus();
+  };
+  $("m-cancel").onclick = close_move_form;
+  $("newmove").onsubmit = (e) => {
+    e.preventDefault();
+    const name = $("m-name").value.trim();
+    const more_of = {};
+    let bad = false;
+    for (const [box, key] of OWN_PARTS) {
+      const input = $("m-" + box);
+      const v = typed(input);
+      if (input.validity.badInput || (v !== null && !(Math.abs(v) <= 1e12))) bad = true;
+      else if (v) more_of[key] = v;
+    }
+    const move = { id: "own" + next_own, name, more: more_of };
+    const wrong = !name ? "Please give the move a name."
+      : bad ? "One of the numbers cannot be read. Please check it."
+      : !Object.keys(more_of).length ? "Please fill in at least one change."
+      : move_wrong(changes_of(move));
+    $("m-wrong").textContent = wrong;
+    if (wrong) return;
+    next_own++;
+    mine_moves.push(move);
+    close_move_form();
+    S = { ...S, ...changes_of(move) }; // show what it does straight away
+    $("said").innerHTML = "";
+    update();
+  };
 
   function update() {
     now = evaluate(today_state());
     stats = evaluate(S);
     if (!stats.errors.length) target = river_month(stats);
     $("result").innerHTML = result_html();
-    $("moves").innerHTML = moves_html();
+    $("movelist").innerHTML = moves_html();
     show_sliders();
     $("premises").hidden = !(S.staff > base.staff);
     if (document.activeElement !== $("premises-in")) $("premises-in").value = base.premises_capacity ?? "";
@@ -608,7 +688,7 @@
     $("said").innerHTML =
       "<b>" + (share < 0.15 ? "Not reachable with price, adverts and staff alone. The closest:" : "One way to get there:") + "</b>" +
       "<ul>" + (steps.length ? steps : ["Keep doing what you do"]).map((x) => "<li>" + x + "</li>").join("") + "</ul>" +
-      "You keep AED " + f(goal) + " or more in " + months_in(share) + "." +
+      "You keep " + money(goal) + " or more in " + months_in(share) + "." +
       (hiring_skipped ? "<p class='note'>Hiring was not tried. To include it, move “People on staff” up once and say how many customers your premises could serve.</p>" : "") +
       (best.p < 0 ? "<p class='note'>Using your answer about a price rise for a price cut is an assumption.</p>" : "");
   }
@@ -640,10 +720,20 @@
     for (const n of ["moves", "knobs", "guesses", "goal"]) $(n).hidden = n !== t;
   };
   $("moves").onclick = (e) => {
+    const gone = e.target.dataset.rm;
+    if (gone) {
+      const i = mine_moves.findIndex((m) => m.id === gone);
+      if (chosen(mine_moves[i])) for (const key of Object.keys(mine_moves[i].more)) S[key] = today_state()[key];
+      mine_moves.splice(i, 1);
+      update();
+      $("addmove").focus();
+      return;
+    }
     const button = e.target.closest(".move");
     if (!button) return;
-    const move = MOVES.find((m) => m.id === button.dataset.k);
-    S[move.key] = S[move.key] === move.to() ? today_state()[move.key] : move.to();
+    const move = all_moves().find((m) => m.id === button.dataset.k);
+    const on = chosen(move);
+    for (const [key, v] of Object.entries(changes_of(move))) S[key] = on ? today_state()[key] : v;
     $("said").innerHTML = "";
     update();
     $("moves").querySelector("[data-k='" + move.id + "']").focus();
