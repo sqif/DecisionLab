@@ -123,3 +123,13 @@ header button{white-space:nowrap}
 #more>details{border:0}#more>details>summary,#more>details:not([open]){display:none}
 #stage[data-view=try] #more{display:none}
 @media(max-width:819px){#stage.play #views{margin-top:54px;border-radius:16px;flex-wrap:wrap;justify-content:center;justify-self:stretch;overflow:visible}#views button{padding:6px 9px;font-size:13px}.play #head{padding-top:6px;min-height:0}}
+
+/* bigger text in the four extra sections */
+#more>details>div{font-size:17px}
+#more .note,.matters small,.known span{font-size:14px}
+#more table{font-size:15px}
+#more h3,#more details details summary{font-size:17px}
+.kept button,#keep{font-size:15px}
+.tag{font-size:12px}
+#views button{font-size:16px}
+@media(max-width:819px){#views button{font-size:14px}#more table{font-size:13px}}
