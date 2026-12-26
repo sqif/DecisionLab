@@ -328,4 +328,4 @@ The brief's "Done" list: a real owner trying it is still open. The rest is done.
 
 ## Top tabs (27 December 2026)
 
-- The owner did not want the four sections opening one under another. They are now tabs along the top of the web page, one at a time (`web/layout.js`). The side-tab trial (`web/tabs.html`) is removed. Not yet published.
+- The owner did not want the four sections opening one under another. They are now tabs along the top of the web page (`web/layout.js`); the river stays and only the panel beside it changes. The side-tab trial (`web/tabs.html`) is removed. Not yet published.

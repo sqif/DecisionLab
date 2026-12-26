@@ -1,6 +1,5 @@
-// Tabs along the top: "Try a change" shows the river and its tools; the other
-// four show one section at a time, using the whole width, so nothing piles up
-// into a long list.
+// Tabs along the top. The river stays where it is; only the panel beside it
+// changes: the tools for trying a change, or one of the other four sections.
 
 (function () {
   "use strict";

@@ -117,10 +117,9 @@ header button{white-space:nowrap}
 #stage.play{grid-template-rows:auto auto minmax(0,1fr)}
 .play #head{grid-area:2/1;padding-top:12px}.play #wrap{grid-area:3/1}
 .play #dock{grid-area:2/2/4/3;margin-top:8px}
-/* one section at a time, centred, instead of the river */
-#stage.play[data-view=section] #head,#stage.play[data-view=section] #wrap,#stage[data-view=section] #dock>:not(#more){display:none!important}
-#stage.play[data-view=section] #dock{grid-area:2/1/4/3;border:0;background:none;max-height:none;flex:1;min-height:0;margin:8px 0 0}
-#stage[data-view=section] #more{max-width:760px;margin:0 auto;border:1px solid var(--rule);border-radius:20px;background:var(--card);padding:6px 20px 8px}
+/* the river stays; only the panel changes with the tab */
+#stage[data-view=section] #dock>:not(#more){display:none!important}
+#stage[data-view=section] #more{margin-top:0;border:0}
 #more>details{border:0}#more>details>summary,#more>details:not([open]){display:none}
 #stage[data-view=try] #more{display:none}
-@media(max-width:819px){#stage.play #views{margin-top:54px;border-radius:16px;flex-wrap:wrap;justify-content:center;justify-self:stretch;overflow:visible}#views button{padding:6px 9px;font-size:13px}.play #head{padding-top:6px;min-height:0}#stage[data-view=section] #more{padding:4px 12px 8px}#stage.play[data-view=section] #dock{padding-inline:8px}}
+@media(max-width:819px){#stage.play #views{margin-top:54px;border-radius:16px;flex-wrap:wrap;justify-content:center;justify-self:stretch;overflow:visible}#views button{padding:6px 9px;font-size:13px}.play #head{padding-top:6px;min-height:0}}
