@@ -290,3 +290,11 @@ Checked: all 442 tests pass, 3 of them new. No questions are open.
 2. Send the invitation in `OWNER_FEEDBACK.md` to one local owner, and record what they say.
 
 The brief's "Done" list: a real owner trying it is still open. The rest is done.
+
+## The maths in JavaScript, for the plain web page (26 December 2026)
+
+- `web/` holds a copy of the calculations: `engine.js`, `checks.js`, `simulate.js`, `demo.js`, and `random.js`, which makes the same random numbers as Python so the 5,000 runs match. Plain scripts, nothing to install, no build step. No screen yet.
+- A page loads them in this order: engine, checks, random, simulate, demo. Everything is under `DecisionLab`. An empty box must be passed as `null`.
+- Check them: `node --test "web/tests/*.test.js"` (the PLAN.md examples) and `.venv\Scripts\python -m pytest tests/test_web.py` (6,000 made-up businesses through both languages, about 3 minutes).
+- Not copied yet: the sales file and price estimate (with its two price warnings), the plain-word sentences (`explain.py`) and the "Assumptions and working" rows (`assumptions.py`).
+- **A change to the Python maths or messages must be made in `web/` too.** `tests/test_web.py` fails if they differ.
