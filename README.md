@@ -2,7 +2,11 @@
 
 Test a business decision before making it for real.
 
-**Live app:** https://nq73ghi99dyanvc5hnqmyq.streamlit.app
+**New web page:** https://sqif.github.io/DecisionLab/
+
+**Live app (first version):** https://nq73ghi99dyanvc5hnqmyq.streamlit.app
+
+The new page is plain HTML, CSS and JavaScript from `web/`, run by your own browser and hosted on GitHub Pages: no Python, no server, nothing to install. The Streamlit app runs on Python. Both do the same sums, and tests check that they agree. The sections below about running and privacy are for the Streamlit app; on the new page a sales file stays on your device.
 
 A café owner thinks about raising prices by 10%. DECISIONLAB shows what could happen to customers, revenue, profit and margin in a month: a bad case, a typical case, a good case, and the chance of losing money. It can also test supplier cost rises, competitors changing their prices, more or less marketing, and more or fewer staff.
 
@@ -71,6 +75,8 @@ No accounts, and nothing is saved by the app. An uploaded file is sent to the co
 |---|---|
 | `app.py` | The screens |
 | `decisionlab/` | The maths, checks, file reading, charts and wording |
+| `web/` | The new web page, with its own copy of the maths in JavaScript |
+| `.github/workflows/pages.yml` | Publishes `web/` (without its tests) when a change to it is pushed |
 | `tests/` | Automated tests |
 | `sample_data/` | Fictional sales files for trying the upload |
 | `PLAN.md` | Every input, formula and decision |

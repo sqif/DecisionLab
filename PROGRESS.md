@@ -320,3 +320,8 @@ The brief's "Done" list: a real owner trying it is still open. The rest is done.
 - Later, at the owner's request: "What matters most" and "Break-even" also cover every kept option, and these sections say "months" like the rest of the page (the formulas and limits keep the Python wording).
 - The owner chose Bahnschrift as the web page's font. It comes with Windows; phones and Macs show their own plain font instead. `web/fonts.css` (the Century Gothic backup) is gone.
 - A second layout to try, with the four extra sections as tabs at the side: open `web/tabs.html`. The usual page is unchanged. New: `web/layout.js`.
+
+## The web page is online (27 December 2026)
+
+- Live at https://sqif.github.io/DecisionLab/. `.github/workflows/pages.yml` publishes `web/` without `web/tests` whenever a change to `web/` is pushed to `main`. The side-tab trial is online too, at `tabs.html`.
+- Checked on the live link at desktop and 375 px: demo figures AED 1,766 / 5,595 / 10,012, the four tabs, the four closed sections, no errors. Not tried on a real phone.

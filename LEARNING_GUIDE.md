@@ -4,6 +4,13 @@ For learning the app well enough to explain it. All numbers are from the **ficti
 
 **Say this plainly when asked:** the app was built with AI help. I am a beginner in Python. An AI assistant wrote the code with me, and I decided what the app should do. Only claim what you can explain: work through the sums below with a calculator first.
 
+## The two versions
+
+- **New web page:** https://sqif.github.io/DecisionLab/. HTML, CSS and JavaScript from `web/`. The sums run in your browser; GitHub Pages only hands out the files.
+- **Streamlit app:** https://nq73ghi99dyanvc5hnqmyq.streamlit.app. Python runs on Streamlit's server.
+
+The maths exists twice, once in each language, and tests check that both give the same figures.
+
 ## The idea in one line
 
 > customers who want to buy → customers you can serve → revenue → costs → profit
