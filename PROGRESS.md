@@ -319,3 +319,4 @@ The brief's "Done" list: a real owner trying it is still open. The rest is done.
 - Tried in a browser at desktop and 375 px, light and dark, with no console errors. Not tried on a real phone.
 - Later, at the owner's request: "What matters most" and "Break-even" also cover every kept option, and these sections say "months" like the rest of the page (the formulas and limits keep the Python wording).
 - The owner chose Bahnschrift as the web page's font. It comes with Windows; phones and Macs show their own plain font instead. `web/fonts.css` (the Century Gothic backup) is gone.
+- A second layout to try, with the four extra sections as tabs at the side: open `web/tabs.html`. The usual page is unchanged. New: `web/layout.js`.
