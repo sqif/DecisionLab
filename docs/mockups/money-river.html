@@ -29,7 +29,7 @@ header h1{font-size:19px;letter-spacing:.02em;margin-right:auto}
 #result small{display:block;color:var(--dim);font-size:15px}#result .num{display:block;font-size:44px;font-weight:700;line-height:1.1}
 .range{display:flex;justify-content:space-between;margin-top:8px;padding:8px 14px;background:var(--bg);border-radius:12px}.range b{display:block;font:700 19px var(--head)}
 #verdict{margin-top:8px;min-height:44px}#verdict i{font-style:normal;color:var(--short);display:block}
-#tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--bg);border-radius:999px;padding:4px;margin:10px 0}
+#tabs{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;background:var(--bg);border-radius:20px;padding:4px;margin:10px 0}
 #tabs button{border:0;background:none;padding:7px 4px;font-size:14px}#tabs button[aria-selected=true]{background:var(--btn);color:var(--btnink)}
 .move{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border-radius:14px;padding:11px 14px;margin-bottom:8px;font-weight:400}
 .move span{flex:1}.move b{display:block}.move small{color:var(--dim);font-size:13px}.move em{font-style:normal;font:700 16px var(--head);white-space:nowrap}
@@ -39,7 +39,11 @@ header h1{font-size:19px;letter-spacing:.02em;margin-right:auto}
 input[type=range]{width:100%;accent-color:var(--in);height:28px}
 #goal p{margin-bottom:8px}.chips{display:flex;gap:6px;margin-bottom:8px}.chips button{flex:1;padding:7px 4px;font-size:14px;white-space:nowrap}.row{display:flex;gap:8px}
 #goal input,dialog input{width:120px;background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:7px 10px}#goal input{flex:1;min-width:0}
-#said{margin-top:10px}#add{width:100%;margin-top:10px;border-style:dashed}
+#said{margin-top:10px}.note{color:var(--dim);font-size:13px}
+fieldset{border:1px solid var(--rule);border-radius:14px;padding:10px 12px 12px;margin-top:8px;min-width:0}legend{float:left;width:100%;font-size:15px;margin-bottom:8px;font-family:var(--body)}
+.three{clear:both;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.three label{font-size:12px;color:var(--dim)}.three input{width:100%;background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:7px 8px;font:inherit;color:var(--ink)}
+#wrong{color:var(--short);margin-top:8px}
+#add{width:100%;margin-top:10px;border-style:dashed}
 #new{margin-top:10px;display:grid;gap:8px}#new input,#new select,#own input{background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:7px 10px;color:var(--ink);font:inherit;min-width:0}#new .row input{flex:1}
 .mine{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}.mine span{flex:1}.mine small{display:block;color:var(--dim)}.mine input{width:90px}.mine button{width:32px;height:32px;padding:0;flex:none}
 #said li{margin:4px 0 0 20px}
@@ -57,11 +61,12 @@ header button{white-space:nowrap}
 <div id="wrap"><canvas id="c" role="img" aria-label="Money flowing from customers into costs and what you keep"></canvas><div id="dots"><i></i><i></i><i></i><i></i><i></i></div></div>
 <div id="dock" hidden>
 <div id="result" aria-live="polite"></div>
-<div id="tabs" role="tablist"><button role="tab" data-t="moves" aria-selected="true">Try a move</button><button role="tab" data-t="knobs" aria-selected="false">Change numbers</button><button role="tab" data-t="goal" aria-selected="false">Reach a goal</button></div>
+<div id="tabs" role="tablist"><button role="tab" data-t="moves" aria-selected="true">Try a move</button><button role="tab" data-t="knobs" aria-selected="false">Change numbers</button><button role="tab" data-t="guesses" aria-selected="false">Your guesses</button><button role="tab" data-t="goal" aria-selected="false">Reach a goal</button></div>
 <div id="moves"></div>
 <div id="knobs" hidden><div id="sliders"></div><div id="own"></div>
 <button id="add" type="button">+ Add your own cost</button>
 <form id="new" hidden><input id="n-name" placeholder="What is it? e.g. delivery" maxlength="30" aria-label="Name of the cost" required><div class="row"><input id="n-amt" type="number" min="0" step="any" placeholder="AED" aria-label="Amount in AED" required><select id="n-per" aria-label="How often"><option value="month">every month</option><option value="sale">on every sale</option></select></div><button class="main">Add it</button></form></div>
+<div id="guesses" hidden><p class="note">Estimates only you can make. The example ones are made up.</p><div id="asks"></div><p id="wrong" role="alert"></p></div>
 <form id="goal" hidden><p>How much do you want to keep each month?</p><div class="chips"><button type="button" data-g="8000">AED 8,000</button><button type="button" data-g="10000">AED 10,000</button><button type="button" data-g="15000">AED 15,000</button></div>
 <div class="row"><input id="target" type="number" value="10000" step="500" aria-label="Amount in AED"><button class="main">Show me how</button></div><div id="said" role="status"></div></form>
 <div class="foot"><span id="source">Example business, made-up numbers</span><button id="back">Back to today</button></div>
@@ -79,16 +84,23 @@ const PAY=4000;
 let base={...DEMO},S={...DEMO},extras=[],BF,HF;
 let seed=5;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
 const tri=(a,m,b)=>{const u=rnd(),c=(m-a)/(b-a);return u<c?a+Math.sqrt(u*(b-a)*(m-a)):b-Math.sqrt((1-u)*(b-a)*(b-m))};
-const DRAWS=Array.from({length:2000},()=>({busy:tri(.85,1,1.15),e:tri(.4,.8,1.2),cost:tri(1.05,1.1,1.15),j:rnd()}));
-const MID={busy:1,e:.8,cost:1.1};
+/* your guesses: [low, likely, high]. busy holds quiet/normal/busy as shares of a normal month */
+const G0={lose:[4,8,20],gain:[1,4,7],supplier:[5,10,18],busy:[.875,1,1.175]};
+let G=structuredClone(G0);
+const DRAWS=Array.from({length:2000},()=>({u:{lose:rnd(),gain:rnd(),supplier:rnd(),busy:rnd()},j:rnd()}));
+const pick=([a,m,b],u)=>{if(a===b)return m;const c=(m-a)/(b-a);return u<c?a+Math.sqrt(u*(b-a)*(m-a)):b-Math.sqrt((1-u)*(b-a)*(b-m))};
+let VALS=[],MID;
+function redraw(){VALS=DRAWS.map(d=>{const v={j:d.j};for(const k in G)v[k]=pick(G[k],d.u[k]);return v});MID={};for(const k in G)MID[k]=G[k][1]}
 function month(s,d,b=base){
-const rise=s.spend/b.spend-1,ad=1+.032*(s.mkt-b.mkt)/1000*(s.mkt-b.mkt>4000?.7:1);
-const want=Math.max(0,s.cust*d.busy*(1-d.e*rise)*ad),cap=b.cust*1.125*(1+(s.staff-b.staff)/Math.max(1,b.staff)),served=Math.min(want,cap);
-const income=served*s.spend/1.05,goods=served*s.cost*d.cost,staff=s.staff*PAY;
+const price=(s.spend/b.spend)**(Math.log(1-d.lose/100)/Math.log(1.1)),extra=s.mkt-b.mkt;
+const ads=extra>0?1+d.gain/100*Math.log2(1+extra/1000):extra<0&&b.mkt?1+.08*extra/b.mkt:1;
+const want=Math.max(0,s.cust*d.busy*price*ads),cap=b.cust*1.125*(1+(s.staff-b.staff)/Math.max(1,b.staff));
+const served=Math.min(want,cap);
+const income=served*s.spend/1.05,goods=served*s.cost*(1+d.supplier/100),staff=s.staff*PAY;
 const other=extras.reduce((t,x)=>t+x.amt*(x.per==="sale"?served:1),0);
 return{served,income,goods,rent:s.rent,staff,mkt:s.mkt,other,keep:income-goods-s.rent-staff-s.mkt-other,lost:want-served}}
 let now,stats,today,target;
-function sim(s){const k=DRAWS.map(d=>month(s,d).keep),o=[...k].sort((a,b)=>a-b),n=k.length;return{k,bad:o[n*.1|0],typ:month(s,MID).keep,good:o[n*.9|0],lose:Math.round(100*o.filter(v=>v<0).length/n)}}
+function sim(s){const k=VALS.map(d=>month(s,d).keep),o=[...k].sort((a,b)=>a-b),n=k.length;return{k,bad:o[n*.1|0],typ:month(s,MID).keep,good:o[n*.9|0],lose:Math.round(100*o.filter(v=>v<0).length/n)}}
 const PARTS=[["goods","Cost of what you sell","--goods"],["rent","Rent and bills","--rent"],["staff","Staff","--staff"],["mkt","Adverts","--mkt"],["other","Your own costs","--other"],["keep","You keep","--keep"]];
 const MOVES=[
 ["spend","Raise prices 10%","Some customers leave, the rest pay more",b=>+(b.spend*1.1).toFixed(2)],
@@ -108,17 +120,17 @@ for(const[k,label,step]of FIELD){const l=document.createElement("div");l.classNa
 const i=l.querySelector("input"),[less,more]=l.querySelectorAll("button"),set=()=>{S[k]=+i.value;$("said").textContent="";update()};i.oninput=set;less.onclick=()=>{i.stepDown();set()};more.onclick=()=>{i.stepUp();set()}}
 function ranges(){for(const[k]of FIELD){const i=$("k-"+k),b=base[k];i.min=k==="staff"?Math.max(0,b-3):k==="rent"?Math.round(b*.5/500)*500:k==="mkt"?0:k==="spend"?Math.round(b*.8*2)/2:k==="cust"?Math.round(b*.5/50)*50:Math.round(b*.6*4)/4;
 i.max=k==="staff"?b+3:k==="mkt"?Math.max(8000,b*3):k==="spend"?Math.round(b*1.4*2)/2:k==="rent"?Math.max(1000,Math.round(b*1.6/500)*500):k==="cust"?Math.max(100,Math.round(b*1.5/50)*50):Math.max(1,Math.round(b*1.6*4)/4)}}
-$("tabs").onclick=e=>{const t=e.target.dataset.t;if(!t)return;for(const b of $("tabs").children)b.setAttribute("aria-selected",b.dataset.t===t);for(const n of["moves","knobs","goal"])$(n).hidden=n!==t};
+$("tabs").onclick=e=>{const t=e.target.dataset.t;if(!t)return;for(const b of $("tabs").children)b.setAttribute("aria-selected",b.dataset.t===t);for(const n of["moves","knobs","guesses","goal"])$(n).hidden=n!==t};
 $("moves").onclick=e=>{const c=e.target.closest(".move");if(!c)return;const[k,,,to]=MOVES.find(m=>m[0]===c.dataset.k);S[k]=S[k]===to(base)?base[k]:to(base);$("said").textContent="";update();$("moves").querySelector("[data-k='"+k+"']").focus()};
 $("back").onclick=()=>{S={...base};$("said").textContent="";update()};
 document.querySelector(".chips").onclick=e=>{const v=e.target.dataset.g;if(v){$("target").value=v;$("goal").requestSubmit()}};
 $("goal").onsubmit=e=>{e.preventDefault();const t=+$("target").value;let best=null;
 for(let p=-10;p<=20;p+=2)for(let a=-1000;a<=4000;a+=1000)for(let st=-1;st<=1;st++){const s={...base,spend:+(base.spend*(1+p/100)).toFixed(2),mkt:Math.max(0,base.mkt+a),staff:Math.max(0,base.staff+st)};
-let hit=0;for(let i=0;i<2000;i+=5)if(month(s,DRAWS[i]).keep>=t)hit++;const size=Math.abs(p)/2+Math.abs(a)/1000+Math.abs(st)*3;if(!best||hit>best.hit||(hit===best.hit&&size<best.size))best={s,hit,p,a,st,size}}
+let hit=0;for(let i=0;i<2000;i+=5)if(month(s,VALS[i]).keep>=t)hit++;const size=Math.abs(p)/2+Math.abs(a)/1000+Math.abs(st)*3;if(!best||hit>best.hit||(hit===best.hit&&size<best.size))best={s,hit,p,a,st,size}}
 S=best.s;update();const n=Math.round(best.hit/4),steps=[best.p?(best.p>0?"Raise prices ":"Cut prices ")+Math.abs(best.p)+"%":"",best.a?"Spend AED "+f(Math.abs(best.a))+(best.a>0?" more":" less")+" on adverts":"",best.st>0?"Hire one person":best.st<0?"Let one person go":""].filter(Boolean);
 $("said").innerHTML="<b>"+(n<15?"Not reachable with price, adverts and staff alone. The closest:":"One way to get there:")+"</b><ul>"+(steps.length?steps:["Keep doing what you do"]).map(x=>"<li>"+x+"</li>").join("")+"</ul>You reach AED "+f(t)+" in "+n+" of 100 months."};
 $("mine").onclick=()=>{$("fields").innerHTML=FIELD.map(([k,l,step])=>"<label>"+l+"<input type='number' min='0' step='any' id='f-"+k+"' value='"+base[k]+"'></label>").join("");$("dlg").returnValue="";$("dlg").showModal()};
-$("dlg").onclose=()=>{if($("dlg").returnValue!=="yes")return;for(const[k]of FIELD){const v=+$("f-"+k).value;if(v>=0&&$("f-"+k).value!=="")base[k]=k==="staff"?Math.round(v):v}base.spend=Math.max(1,base.spend);base.cust=Math.max(1,base.cust);S={...base};$("source").textContent="Your estimates";$("said").textContent="";shown=null;ranges();update()};
+$("dlg").onclose=()=>{if($("dlg").returnValue!=="yes")return;for(const[k]of FIELD){const v=+$("f-"+k).value;if(v>=0&&$("f-"+k).value!=="")base[k]=k==="staff"?Math.round(v):v}base.spend=Math.max(1,base.spend);base.cust=Math.max(1,base.cust);S={...base};$("source").textContent="Your estimates";showGuesses();$("said").textContent="";shown=null;ranges();update()};
 $("theme").onclick=()=>{const d=document.documentElement.dataset.theme==="light";document.documentElement.dataset.theme=d?"dark":"light";$("theme").textContent=d?"Light":"Dark";colours()};
 const goEnd=()=>scrollTo({top:$("story").offsetHeight-innerHeight,behavior:calm?"auto":"smooth"});
 $("skip").onclick=goEnd;
@@ -130,6 +142,16 @@ $("add").onclick=()=>{$("new").hidden=false;$("add").hidden=true;$("n-name").foc
 $("new").onsubmit=e=>{e.preventDefault();const amt=+$("n-amt").value,name=$("n-name").value.trim();if(!name||!(amt>=0))return;extras.push({name,amt,per:$("n-per").value});$("new").reset();$("new").hidden=true;$("add").hidden=false;listOwn();changedOwn()};
 $("own").oninput=e=>{const v=+e.target.value;if(v>=0){extras[e.target.dataset.i].amt=v;changedOwn()}};
 $("own").onclick=e=>{const i=e.target.dataset.x;if(i===undefined)return;extras.splice(i,1);listOwn();changedOwn()};
+/* your guesses */
+const ASKS=[["lose","If you raise prices 10%, how many of every 100 customers would you lose?",["At least","Likely","At most"],99],
+["gain","If you spend AED 1,000 more on adverts, how many extra customers for every 100 you have?",["At least","Likely","At most"],1000],
+["supplier","How much could your suppliers raise their prices? (%)",["At least","Likely","At most"],1000],
+["busy","How many customers in a quiet, normal and busy month?",["Quiet","Normal","Busy"],1e9]];
+function showGuesses(){$("asks").innerHTML=ASKS.map(([k,q,names,max])=>"<fieldset><legend>"+q+"</legend><div class='three'>"+G[k].map((v,i)=>"<label>"+names[i]+"<input type='number' step='any' min='"+(k==="supplier"?-99:0)+"' max='"+max+"' data-g='"+k+"' data-i='"+i+"' value='"+(k==="busy"?Math.round(v*base.cust):v)+"'"+(k==="busy"&&i===1?" disabled":"")+"></label>").join("")+"</div></fieldset>").join("");$("wrong").textContent=""}
+$("asks").onchange=e=>{const k=e.target.dataset.g,ask=ASKS.find(a=>a[0]===k),box=[...$("asks").querySelectorAll("[data-g='"+k+"']")];
+const typed=box.map(b=>b.value===""?NaN:+b.value),min=k==="supplier"?-99:0;
+if(!(typed.every(v=>v>=min&&v<=ask[3])&&typed[0]<=typed[1]&&typed[1]<=typed[2])){$("wrong").textContent="Those three need to go from smallest to largest, between "+min+" and "+f(ask[3])+". Nothing changed yet.";return}
+$("wrong").textContent="";G[k]=k==="busy"?typed.map((v,i)=>i===1?1:v/base.cust):typed;redraw();shown=null;$("said").textContent="";update()};
 /* drawing */
 const cv=$("c"),g=cv.getContext("2d");let C={},W=0,H=0,sprites=null,shown=null,chapter=-1,clock=0,enter=0;
 function colours(){const s=getComputedStyle(document.documentElement);BF=s.getPropertyValue("--body");HF=s.getPropertyValue("--head");for(const n of["--bg","--card","--ink","--dim","--rule","--in","--goods","--rent","--staff","--mkt","--other","--keep","--short"])C[n]=s.getPropertyValue(n).trim()}
@@ -178,7 +200,7 @@ g.globalCompositeOperation="source-over";g.globalAlpha=1}
 function futures(p,alpha){
 const k=stats.k,lo=Math.min(stats.bad-(stats.good-stats.bad)*.6,0),hi=stats.good+(stats.good-stats.bad)*.6,small=W<700;
 const bins=small?46:96,x=i=>20+(i+.5)*(W-40)/bins,floor=H-94,rows=Array(bins).fill(0),bw=(W-40)/bins;
-if(!sprites){const count=Array(bins).fill(0);sprites=k.map((v,n)=>{const b=clamp(Math.floor((v-lo)/(hi-lo)*bins),0,bins-1);return{b,r:count[b]++,v,j:DRAWS[n].j}});sprites.top=Math.max(...count,1)}
+if(!sprites){const count=Array(bins).fill(0);sprites=k.map((v,n)=>{const b=clamp(Math.floor((v-lo)/(hi-lo)*bins),0,bins-1);return{b,r:count[b]++,v,j:VALS[n].j}});sprites.top=Math.max(...count,1)}
 const step=(floor-90)/sprites.top,sz=Math.max(2,Math.min(bw-1.5,step*1.6));
 for(const s of sprites){const t=clamp((p*1.5-s.j*.6)/.9);if(!t)continue;const fall=1-(1-t)**3;g.globalAlpha=alpha*(.35+.65*fall);g.fillStyle=s.v<0?C["--short"]:s.v<stats.bad?C["--goods"]:s.v>stats.good?C["--keep"]:C["--in"];
 g.beginPath();g.arc(x(s.b),lerp(-10-s.j*200,floor-s.r*step,fall),sz/2,0,6.283);g.fill()}
@@ -200,5 +222,5 @@ if(H>60){
 if(ch===3)futures(calm?1:clamp((v-.6)/.17),1);
 else river(ch===0?0:ch===1?clamp((v-.16)/.26):1,ch===2?"keep":null,ch===4?enter:1)}
 requestAnimationFrame(loop)}
-document.fonts.ready.then(colours);colours();ranges();update();requestAnimationFrame(loop);
+document.fonts.ready.then(colours);colours();redraw();ranges();showGuesses();update();requestAnimationFrame(loop);
 </script></body></html>
