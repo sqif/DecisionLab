@@ -16,6 +16,11 @@
   const trim = (n) => lab.fixed(n, 2).replace(/\.?0+$/, "");
   const para = (text, kind) => (text ? "<p" + (kind ? " class='" + kind + "'" : "") + ">" + clean(text) + "</p>" : "");
 
+  // The page counts in months throughout; the Python app, whose sentences these
+  // are, says "runs".
+  const as_months = (text) =>
+    text && text.replace(/(none|all) of the runs, with the ranges you gave/g, "$1 of the months tried").replace(/\bruns\b/g, "months");
+
   // How each part of a state differs from today, in words.
   const CHANGES = {
     price_change: (v) => "price " + (v > 0 ? "+" : "−") + trim(Math.abs(+v.toFixed(1))) + "%",
@@ -38,15 +43,30 @@
     const tried_name = () => (page.is_today(page.trying()) ? NOTHING.name : CHOICE);
     const likely = () => [lab.at(page.outside(), "likely"), lab.at(page.answers(), "likely")];
 
+    // What you are trying, unless it is one of the kept options, then each kept
+    // option. What matters most and break-even are worked out for all of them.
+    function subjects() {
+      const state = page.trying();
+      const words = describe(changes_in(state));
+      const list = kept.map((changes, i) => ({
+        name: "Option " + (i + 1), changes, state: { ...page.today_state(), ...changes },
+      }));
+      if (!kept.some((k) => describe(k) === words)) {
+        list.unshift({ name: tried_name(), changes: changes_in(state), state });
+      }
+      return list;
+    }
+
     // ----------------------------------------------------------- what matters most
 
-    function matters() {
-      const result = page.evaluate(page.trying());
-      if (result.errors.length) return FIX;
-      const name = tried_name();
-      const rows = lab.what_matters_most(result.business, page.outside(), page.answers(), page.strategy(page.trying()));
+    function matters_for({ name, changes, state }, several) {
+      const result = page.evaluate(state);
+      const heading = several ? "<h3>" + name + (describe(changes) ? ": " + clean(describe(changes)) : "") + "</h3>" : "";
+      if (result.errors.length) return heading + FIX;
+      const rows = lab.what_matters_most(result.business, page.outside(), page.answers(), page.strategy(state));
       const top = Math.max(...rows.map((r) => r.movement));
       return (
+        heading +
         para(lab.matters_most_sentence(name, rows) ?? "Nothing you are unsure about moves the profit here.") +
         para(lab.researchable_sentence(name, rows)) +
         "<ol class='matters'>" +
@@ -55,10 +75,17 @@
           "<div class='bar'><i style='width:" + (top > lab.SAME_MONEY ? (100 * r.movement) / top : 0) + "%'></i></div>" +
           "<small>Profit moves " + money(r.movement) + ": " + money(r.profit_at_low) + " at low, " +
           money(r.profit_at_high) + " at high</small></li>").join("") +
-        "</ol>" +
+        "</ol>"
+      );
+    }
+
+    function matters() {
+      const list = subjects();
+      return (
+        list.map((subject) => matters_for(subject, list.length > 1)).join("") +
         para(
           "Each bar shows how far monthly profit moves when one answer goes from low to high and the rest stay at " +
-            "likely. It does not show two things going wrong together. The 5,000 runs do.",
+            "likely. It does not show two things going wrong together. The 5,000 months do.",
           "note",
         )
       );
@@ -66,30 +93,36 @@
 
     // ----------------------------------------------------------- break-even
 
-    function break_even() {
-      const state = page.trying();
+    // { sentence } or, where the simple sum cannot be used, { why }.
+    function break_even_for({ name, changes, state }) {
       const result = page.evaluate(state);
-      if (result.errors.length) return FIX;
-      if (!state.price_change) return para("Break-even is about a price change. Try a new price to see it.");
-      if (Object.keys(changes_in(state)).length > 1) {
-        return para("Break-even works only when the price is the only change. Set the rest back to today to see it.");
+      if (result.errors.length) return { why: "Please fix the messages above first." };
+      if (Object.keys(changes).length > 1) {
+        return { why: "Break-even works only when the price is the only change from today." };
       }
-      const sentence = lab.break_even_sentence(result.business, page.strategy(state), ...likely());
-      if (sentence === null) {
-        return para(
-          "The simple break-even sum does not work here. It needs a month when you are not full, " +
-            "and each sale must earn something.",
-        );
-      }
-      return (
-        para(sentence) +
-        para(
+      const sentence = lab.break_even_sentence(result.business, { ...page.strategy(state), name }, ...likely());
+      if (sentence !== null) return { sentence };
+      return {
+        why: "The simple break-even sum does not work here. It needs a month when you are not full, " +
+          "and each sale must earn something.",
+      };
+    }
+
+    function break_even() {
+      const list = subjects();
+      const priced = list.filter((subject) => subject.state.price_change);
+      if (!priced.length) return para("Break-even is about a price change. Try a new price to see it.");
+      const found = priced.map((subject) => ({ name: subject.name, ...break_even_for(subject) }));
+      let html = found.map((f) => para(f.sentence ?? (list.length > 1 ? f.name + ": " : "") + f.why)).join("");
+      if (found.some((f) => f.sentence)) {
+        html += para(
           "Worked out with your likely supplier cost, for a month when you are not full. " +
             "Customers lost or gained are compared with changing nothing.",
           "note",
-        ) +
-        (page.price_from_data() ? para("About the price reaction: " + lab.NOT_PROOF, "note") : "")
-      );
+        );
+        if (page.price_from_data()) html += para("About the price reaction: " + lab.NOT_PROOF, "note");
+      }
+      return html;
     }
 
     // ----------------------------------------------------------- compare
@@ -114,7 +147,7 @@
       const good = shown.filter((c) => c.outcome);
       const any_both_lose = good.slice(1).some((c) => lab.both_lose(c.outcome, nothing));
       const beating = (o) =>
-        o.chance_of_beating_nothing === null ? "–" : o.same_as_nothing ? lab.SAME : lab.in_100(o.chance_of_beating_nothing);
+        o.chance_of_beating_nothing === null ? "–" : o.same_as_nothing ? lab.SAME : as_months(lab.in_100(o.chance_of_beating_nothing));
       const row = (label, show) =>
         "<tr><th scope='row'>" + label + "</th>" +
         shown.map((c) => "<td>" + clean(c.outcome ? show(c.outcome) : "–") + "</td>").join("") + "</tr>";
@@ -135,7 +168,7 @@
         row("Bad month", (o) => figure(o.profit.bad)) +
         row("Typical", (o) => figure(o.profit.typical)) +
         row("Good month", (o) => figure(o.profit.good)) +
-        row("Loses money", (o) => lab.in_100(o.chance_of_loss)) +
+        row("Loses money", (o) => as_months(lab.in_100(o.chance_of_loss))) +
         row((any_both_lose ? "Does better" : "Earns more") + " than changing nothing", beating) +
         "</tbody></table>" +
         "<ul class='kept'>" +
@@ -144,10 +177,10 @@
           (c.outcome ? "" : " <span class='bad'>" + clean(c.result.errors.join(" ")) + "</span>") +
           "</span><button type='button' data-drop='" + i + "' aria-label='Remove " + c.name + "'>Remove</button></li>").join("") +
         "</ul>" +
-        good.map((c) => para(lab.risk_sentence(c.outcome), "risk")).join("") +
-        good.map((c) => para(lab.comparison_sentence(c.outcome, nothing))).join("") +
+        good.map((c) => para(as_months(lab.risk_sentence(c.outcome)), "risk")).join("") +
+        good.map((c) => para(as_months(lab.comparison_sentence(c.outcome, nothing)))).join("") +
         para(
-          "Each option was played out 5,000 times with your ranges. Bad: 1 month in 10 is worse than this. " +
+          "Each option was played out over 5,000 months with your ranges. Bad: 1 month in 10 is worse than this. " +
             "Typical: half are better, half are worse. Good: 1 month in 10 is better than this. Options are not saved.",
           "note",
         )

@@ -317,3 +317,4 @@ The brief's "Done" list: a real owner trying it is still open. The rest is done.
 - `.venv\Scripts\python -m pytest tests/test_web_explain.py` puts about 1,000+ made-up businesses through both and expects the same sentences and rows. **A change to `explain.py` or `assumptions.py` must be made in `web/` too.**
 - Also: the desktop side panel now scrolls below the header buttons, not under them.
 - Tried in a browser at desktop and 375 px, light and dark, with no console errors. Not tried on a real phone.
+- Later, at the owner's request: "What matters most" and "Break-even" also cover every kept option, and these sections say "months" like the rest of the page (the formulas and limits keep the Python wording).
