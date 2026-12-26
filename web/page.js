@@ -1,7 +1,8 @@
 // The screen: the "money river" page. All the maths is in the other files
 // (engine, checks, random, simulate, demo, price_response, xlsx, salesfile,
-// salesform); this file only reads the boxes, asks those files for the answers,
-// and draws them. Nothing is saved.
+// salesform, explain, assumptions); this file only reads the boxes, asks those
+// files for the answers, and draws them. more.js draws the four closed
+// sections. Nothing is saved.
 
 (function (lab) {
   "use strict";
@@ -28,7 +29,7 @@
     if (share === 1) return "all";
     if (share < 0.01) return "fewer than 1 in 100";
     if (share > 0.99) return "more than 99 in 100";
-    return "about " + (share * 100).toFixed(0) + " in 100";
+    return "about " + lab.fixed(share * 100, 0) + " in 100";
   }
   const months_in = (share) =>
     share === 0 ? "none of the months tried" : share === 1 ? "all of the months tried" : in_100(share) + " months";
@@ -138,6 +139,7 @@
       result = {
         errors,
         warnings,
+        months,
         profits,
         ...lab.spread(profits),
         lose: lab.share_losing(profits),
@@ -270,8 +272,25 @@
       ? "Example business, made-up numbers"
       : (lab.from_data(file_values()).size ? "Your estimates and sales file." : "Your estimates.") + " Nothing is saved.";
     story_words();
+    more.draw();
     sprites = null;
   }
+
+  // What matters most, break-even, compare and assumptions.
+  const more = lab.more({
+    trying: () => S,
+    today_state,
+    is_today,
+    evaluate,
+    strategy,
+    outside,
+    answers: () => answers,
+    business_today: () => with_own(base),
+    own_costs: () => extras,
+    from_data: () => [...lab.from_data(file_values()), ...(price_from_data() ? ["lost_if_price_up_10"] : [])],
+    price_from_data,
+    is_demo: () => is_demo,
+  });
 
   // Which of the numbers on the page still come from the sales file.
   function show_sources() {
@@ -823,6 +842,7 @@
     is_demo = false;
     touched.add("busy"); // the quiet and busy months are now yours
     S = today_state();
+    more.forget(); // options kept for the old numbers would mislead
     $("dlg").close();
     ranges();
     show_guesses();

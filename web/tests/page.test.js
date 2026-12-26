@@ -11,7 +11,7 @@ const vm = require("node:vm");
 
 test("the scripts load the way a page loads them", () => {
   const page = vm.createContext({});
-  for (const name of ["engine", "checks", "random", "simulate", "demo", "price_response", "xlsx", "salesfile", "salesform"]) {
+  for (const name of ["engine", "checks", "random", "simulate", "demo", "price_response", "xlsx", "salesfile", "salesform", "explain", "assumptions"]) {
     const code = fs.readFileSync(path.join(__dirname, "..", `${name}.js`), "utf8");
     vm.runInContext(code, page);
   }

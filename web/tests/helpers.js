@@ -11,6 +11,8 @@ require("../price_response.js");
 require("../xlsx.js");
 require("../salesfile.js");
 require("../salesform.js");
+require("../explain.js");
+require("../assumptions.js");
 
 const assert = require("node:assert/strict");
 const lab = globalThis.DecisionLab;

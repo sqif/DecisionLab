@@ -118,30 +118,32 @@
     );
   }
 
-  // One result per strategy, in order. Chances are shares: 0.02 = 2%.
-  // margin is null if no run had any revenue; chance_of_beating_nothing is null
-  // for "Change nothing" itself.
+  // One strategy's months summed up against the months of "Change nothing"; pass
+  // null for "Change nothing" itself. Chances are shares: 0.02 = 2%. margin is
+  // null if no run had any revenue.
+  function outcome(name, months, nothing) {
+    const profits = months.map((month) => month.profit);
+    const margins = months.map((month) => month.margin).filter((margin) => margin !== null);
+    const nothing_profits = (nothing ?? months).map((month) => month.profit);
+    return {
+      strategy: name,
+      profit: spread(profits),
+      units_sold: spread(months.map((month) => month.units_sold)),
+      revenue: spread(months.map((month) => month.revenue)),
+      margin: margins.length > 1 ? spread(margins) : null,
+      chance_of_loss: share_losing(profits),
+      chance_of_beating_nothing: nothing === null ? null : share_better(profits, nothing_profits),
+      same_as_nothing: nothing !== null && same_months(months, nothing),
+      ever_earns_less: share_better(nothing_profits, profits) > 0,
+    };
+  }
+
+  // One result per strategy, in order; the first must be "Change nothing".
   function compare(business, outside, answers, strategies) {
     const runs = play_out_runs(business, outside, answers, strategies);
-    const nothing_profits = runs[0].map((month) => month.profit);
-
-    return strategies.map((strategy, index) => {
-      const months = runs[index];
-      const profits = months.map((month) => month.profit);
-      const margins = months.map((month) => month.margin).filter((margin) => margin !== null);
-      return {
-        strategy: strategy.name,
-        profit: spread(profits),
-        units_sold: spread(months.map((month) => month.units_sold)),
-        revenue: spread(months.map((month) => month.revenue)),
-        margin: margins.length > 1 ? spread(margins) : null,
-        chance_of_loss: share_losing(profits),
-        chance_of_beating_nothing:
-          index === 0 ? null : share_better(profits, nothing_profits),
-        same_as_nothing: index > 0 && same_months(months, runs[0]),
-        ever_earns_less: share_better(nothing_profits, profits) > 0,
-      };
-    });
+    return strategies.map((strategy, index) =>
+      outcome(strategy.name, runs[index], index === 0 ? null : runs[0]),
+    );
   }
 
   // ------------------------------------------------------------- 5.11
@@ -180,6 +182,7 @@
     spread,
     share_losing,
     share_better,
+    outcome,
     compare,
     what_matters_most,
   });

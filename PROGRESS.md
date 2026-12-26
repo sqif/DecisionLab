@@ -310,3 +310,10 @@ The brief's "Done" list: a real owner trying it is still open. The rest is done.
 
 - "Use my numbers" now takes the optional CSV or .xlsx file. It is read on the device, never sent or saved, with no library. New: `web/salesfile.js`, `web/xlsx.js`, `web/price_response.js`, `web/salesform.js`; the warnings about prices outside the file are now in `web/checks.js`.
 - `.venv\Scripts\python -m pytest tests/test_web_sales.py` puts the sample files and about 1,400 made-up files through Python and JavaScript and expects the same figures and messages (about a minute). Tried in a browser at desktop and 375 px, light and dark, with no console errors. Not tried on a real phone or with a file saved by Excel itself.
+
+## The four extras on the web page (26 December 2026)
+
+- Under the tabs, four sections that stay closed until opened: "What matters most", "Break-even", "Compare options" (keep up to 3 of what you try, beside "Change nothing"; not saved) and "Assumptions and working". New: `web/explain.js`, `web/assumptions.js` (copies of the Python, same words) and `web/more.js` (the screen).
+- `.venv\Scripts\python -m pytest tests/test_web_explain.py` puts about 1,000+ made-up businesses through both and expects the same sentences and rows. **A change to `explain.py` or `assumptions.py` must be made in `web/` too.**
+- Also: the desktop side panel now scrolls below the header buttons, not under them.
+- Tried in a browser at desktop and 375 px, light and dark, with no console errors. Not tried on a real phone.
