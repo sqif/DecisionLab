@@ -325,3 +325,7 @@ The brief's "Done" list: a real owner trying it is still open. The rest is done.
 
 - Live at https://sqif.github.io/DecisionLab/. `.github/workflows/pages.yml` publishes `web/` without `web/tests` whenever a change to `web/` is pushed to `main`. The side-tab trial is online too, at `tabs.html`.
 - Checked on the live link at desktop and 375 px: demo figures AED 1,766 / 5,595 / 10,012, the four tabs, the four closed sections, no errors. Not tried on a real phone.
+
+## Top tabs (27 December 2026)
+
+- The owner did not want the four sections opening one under another. They are now tabs along the top of the web page, one at a time (`web/layout.js`). The side-tab trial (`web/tabs.html`) is removed. Not yet published.

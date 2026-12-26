@@ -109,17 +109,18 @@ header button{white-space:nowrap}
 #more details details summary{cursor:pointer;font:700 14px var(--head);margin-top:12px}
 #more details details li{margin:4px 0 0 18px}
 
-/* ---------- second layout: tabs at the side (layout.js, ?layout=tabs) ---------- */
-#stage.side.play{grid-template-columns:minmax(0,1fr) 520px}
-.side.play #dock{display:flex;gap:14px;align-items:flex-start}
-#main{flex:1;min-width:0}
-#rail{display:flex;flex-direction:column;gap:4px;width:118px;flex:none;position:sticky;top:0}
-#rail button{border:0;border-radius:12px;background:var(--bg);text-align:left;padding:10px;font-size:14px;line-height:1.25}
-#rail button[aria-pressed=true]{background:var(--btn);color:var(--btnink)}
-.side #dock[data-view=try] #more,.side #dock[data-view=section] #main>:not(#more,#example,.foot){display:none!important}
-.side #dock[data-view=section] #more{margin-top:0;border:0}
-.side #dock[data-view=section] #more>details:not([open]),.side #more>details>summary{display:none}
-.side #more>details{border:0}
-@media(max-width:1000px){#stage.side.play{grid-template-columns:minmax(0,1fr) 440px}}
-@media(max-width:819px){#stage.side.play{grid-template-columns:none}.side.play #dock{flex-direction:column;align-items:stretch;gap:8px;padding-top:0}
-#rail{flex-direction:row;width:auto;flex-wrap:wrap;background:var(--card);padding:10px 0 6px;z-index:1}#rail button{flex:none;white-space:nowrap;padding:6px 10px;font-size:13px}}
+/* ---------- tabs along the top (layout.js) ---------- */
+#views{display:none}
+#stage.play #views{display:flex;gap:4px;overflow-x:auto;flex:none;grid-area:1/1/2/3;margin:60px clamp(12px,3vw,32px) 0;padding:4px;background:var(--card);border:1px solid var(--rule);border-radius:999px;scrollbar-width:none;justify-self:start;max-width:calc(100% - 2*clamp(12px,3vw,32px))}
+#views button{border:0;background:none;flex:none;white-space:nowrap;padding:7px 14px;font-size:14px}
+#views button[aria-pressed=true]{background:var(--btn);color:var(--btnink)}
+#stage.play{grid-template-rows:auto auto minmax(0,1fr)}
+.play #head{grid-area:2/1;padding-top:12px}.play #wrap{grid-area:3/1}
+.play #dock{grid-area:2/2/4/3;margin-top:8px}
+/* one section at a time, centred, instead of the river */
+#stage.play[data-view=section] #head,#stage.play[data-view=section] #wrap,#stage[data-view=section] #dock>:not(#more){display:none!important}
+#stage.play[data-view=section] #dock{grid-area:2/1/4/3;border:0;background:none;max-height:none;flex:1;min-height:0;margin:8px 0 0}
+#stage[data-view=section] #more{max-width:760px;margin:0 auto;border:1px solid var(--rule);border-radius:20px;background:var(--card);padding:6px 20px 8px}
+#more>details{border:0}#more>details>summary,#more>details:not([open]){display:none}
+#stage[data-view=try] #more{display:none}
+@media(max-width:819px){#stage.play #views{margin-top:54px;border-radius:16px;flex-wrap:wrap;justify-content:center;justify-self:stretch;overflow:visible}#views button{padding:6px 9px;font-size:13px}.play #head{padding-top:6px;min-height:0}#stage[data-view=section] #more{padding:4px 12px 8px}#stage.play[data-view=section] #dock{padding-inline:8px}}
