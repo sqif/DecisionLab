@@ -119,79 +119,94 @@
       return Math.abs(1 - then.demand / now.demand) * 100;
     }
 
-    // Is it above break-even? A big green, amber or red answer, then what you
-    // keep in a month: today, with the new price, and if it goes badly.
-    function picture({ state }) {
+    // Does it pay for itself? A big green, amber or red answer for any change,
+    // then what you keep in a normal month: today, with your guesses, and with
+    // the guess that goes worst.
+    function picture({ changes, state }) {
       const { business, errors } = page.evaluate(state);
       if (errors.length) return "";
+      const [outside, answers] = likely();
       const strategy = page.strategy(state);
-      const loss = lab.break_even_loss(business, strategy, ...likely());
-      if (loss === null) return "";
-      const rise = loss > 0;
-      const now = lab.play_out(business, NOTHING, ...likely());
-      const then = lab.play_out(business, strategy, ...likely());
-      const each_now = lab.earned_per_unit(now);
-      const each_then = lab.earned_per_unit(then);
-      const guess = reaction(state, "likely");
-      const both = [reaction(state, "low"), reaction(state, "high")];
-      const worst = (rise ? Math.max : Math.min)(...both);
-      // How much more (or less) a month, if this share of customers leaves (or comes).
-      const change = (share) =>
-        each_then * now.demand * (1 + ((rise ? -1 : 1) * share) / 100) - each_now * now.demand;
+      const now = lab.play_out(page.business_today(), NOTHING, outside, answers);
+      const months = ["likely", "low", "high"].map((point) =>
+        lab.play_out(business, strategy, outside, lab.at(page.answers(), point)));
+      const then = months[0];
+      const guess = then.profit;
+      const worst = Math.min(...months.map((month) => month.profit));
+      const unsure = guess - worst > 1;
 
-      const edge = Math.abs(guess - Math.abs(loss) * 100) < 1;
-      const kind = edge ? "near" : change(guess) < 0 ? "over" : change(worst) < 0 ? "near" : "good";
+      const kind = Math.abs(guess - now.profit) < 100 ? "near" : guess < now.profit ? "over" : worst < now.profit ? "near" : "good";
       const [title, text] = {
-        good: ["Good move", "Above break-even. It boosts your profit, even if it goes badly."],
-        near: edge
-          ? ["In the middle", "About break-even. You’d earn about the same as today."]
+        good: ["Good move", "Above break-even. It boosts your profit" + (unsure ? ", even if it goes badly." : " in a normal month.")],
+        near: Math.abs(guess - now.profit) < 100
+          ? ["In the middle", "About break-even. You’d keep about the same as today."]
           : ["In the middle", "Above break-even with your guess, below it if things go badly."],
-        over: ["Bad move", "Below break-even. You’d earn less than today."],
+        over: ["Bad move", "Below break-even. You’d keep less than today."],
       }[kind];
       const arrow = { good: "M12 3l8 9h-5v9H9v-9H4z", near: "M2 12l6-6v4h8V6l6 6-6 6v-4H8v4z", over: "M12 21l-8-9h5V3h6v9h5z" }[kind];
 
-      const bars = [["Today", now.profit], ["Your guess", now.profit + change(guess)], ["If it goes badly", now.profit + change(worst)]];
+      const bars = [["Today", now.profit], [unsure ? "Your guess" : "With the change", guess]];
+      if (unsure) bars.push(["If it goes badly", worst]);
       const top = Math.max(...bars.map((bar) => bar[1]), 1);
+
+      // Where break-even sits, for the changes that have one simple number.
+      const only = Object.keys(changes).join();
+      const loss = lab.break_even_loss(business, strategy, outside, answers);
+      let line = "";
+      if (loss !== null) {
+        line = "Break-even: " + (loss > 0 ? "losing " : "gaining ") + lab.fixed(Math.abs(loss) * 100, 0) + " of every 100 customers.";
+      } else if (only === "mkt" && lab.earned_per_unit(then) > 0 && state.mkt > page.today_state().mkt) {
+        const spend = state.mkt - page.today_state().mkt;
+        line = "Break-even: the extra adverts must bring " + figure(Math.ceil(spend / lab.earned_per_unit(then))) +
+          " more customers a month.";
+      } else if (only === "staff") {
+        line = "Pay changes by " + money(Math.abs(then.staff_cost - now.staff_cost)) + " a month, and you could serve up to " +
+          figure(then.capacity) + " customers.";
+      }
 
       return (
         "<figure class='even " + kind + "'>" +
         "<div class='verdict'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='" + arrow + "'/></svg>" +
         "<b>" + title + "</b><span>" + text + "</span></div>" +
-        "<p class='head'>What you keep in a month</p><div class='bars'>" +
+        "<p class='head'>What you keep in a month</p><div class='bars' style='grid-template-columns:repeat(" + bars.length + ",1fr)'>" +
         bars.map(([label, value], i) =>
-          "<div class='" + (i === 0 ? "was" : value > now.profit + 0.5 ? "up" : value < now.profit - 0.5 ? "down" : "was") + "'>" +
+          "<div class='" + (i === 0 || Math.abs(value - now.profit) < 1 ? "was" : value > now.profit ? "up" : "down") + "'>" +
           "<b>" + money(value) + "</b><i style='height:" + Math.max(3, (130 * value) / top).toFixed(0) + "px'></i>" +
           "<span>" + label + "</span></div>").join("") +
-        "</div><p class='note'>Break-even: " + (rise ? "losing " : "gaining ") + lab.fixed(Math.abs(loss) * 100, 0) +
-        " of every 100 customers. Your guess: " + lab.fixed(guess, 0) + ".</p></figure>"
+        "</div>" + para(line, "note") + "</figure>"
       );
     }
 
     function break_even() {
       const list = subjects();
-      const priced = list.filter((subject) => subject.state.price_change);
-      if (!priced.length) {
+      const changed = list.filter((subject) => Object.keys(subject.changes).length);
+      if (!changed.length) {
         return (
           "<figure class='even empty'><div class='meter' style='--limit:55%'><em class='edge' style='left:55%'></em></div>" +
-          "<p>If you charge more, some people stop coming. How many can you lose and still be better off?</p>" +
+          "<p>Does a change pay for itself? Try one to see.</p>" +
           "<button type='button' class='main' id='try-price'>Try raising prices 10%</button></figure>"
         );
       }
-      const found = priced.map((subject) => ({ name: subject.name, ...break_even_for(subject) }));
-      let html = found
-        .map((f, i) => {
-          const name = list.length > 1 ? f.name + ": " : "";
-          if (!f.sentence) return para(name + f.why);
-          // The picture says it; the full sentence stays one tap away.
-          return (list.length > 1 ? "<h3>" + clean(f.name) + "</h3>" : "") + picture(priced[i]) +
-            "<details data-sub='even" + i + "'><summary>Say it in words</summary>" + para(f.sentence) + "</details>";
+      const html = changed
+        .map((subject, i) => {
+          if (page.evaluate(subject.state).errors.length) return para(subject.name + ": please fix the messages above first.");
+          const sentence = lab.break_even_sentence(
+            page.evaluate(subject.state).business, { ...page.strategy(subject.state), name: subject.name }, ...likely(),
+          );
+          const only_price = Object.keys(subject.changes).join() === "price_change";
+          return (
+            (list.length > 1 ? "<h3>" + clean(subject.name + ": " + describe(subject.changes)) + "</h3>" : "") +
+            picture(subject) +
+            (only_price && sentence ? "<details data-sub='even" + i + "'><summary>Say it in words</summary>" + para(sentence) + "</details>" : "")
+          );
         })
         .join("");
-      if (found.some((f) => f.sentence)) {
-        html += para("For a normal month when you are not full, using your likely supplier cost.", "note");
-        if (page.price_from_data()) html += para("About the price reaction: " + lab.NOT_PROOF, "note");
-      }
-      return html;
+      return (
+        html +
+        para("A normal month with your likely supplier cost. “Goes badly” uses your least hopeful guess.", "note") +
+        (page.price_from_data() && changed.some((subject) => subject.state.price_change)
+          ? para("About the price reaction: " + lab.NOT_PROOF, "note") : "")
+      );
     }
 
     // ----------------------------------------------------------- compare

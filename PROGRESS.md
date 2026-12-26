@@ -329,3 +329,4 @@ The brief's "Done" list: a real owner trying it is still open. The rest is done.
 ## Top tabs (27 December 2026)
 
 - The owner did not want the four sections opening one under another. They are now tabs along the top of the web page (`web/layout.js`); the river stays and only the panel beside it changes. The side-tab trial (`web/tabs.html`) is removed. Not yet published.
+- Break-even tab redone at the owner's request: it now answers for any change (price, staff, adverts, own numbers) with good, in the middle or bad, and bars for today, the likely guess and the worst guess. Thresholds: within AED 100 of today counts as the middle. Not yet published.
