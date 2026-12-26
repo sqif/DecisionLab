@@ -103,8 +103,8 @@
       const sentence = lab.break_even_sentence(result.business, { ...page.strategy(state), name }, ...likely());
       if (sentence !== null) return { sentence };
       return {
-        why: "The simple break-even sum does not work here. It needs a month when you are not full, " +
-          "and each sale must earn something.",
+        why: "No picture for this price: the shop would be full, or each sale would earn nothing. " +
+          "Try a smaller change.",
       };
     }
 
@@ -129,46 +129,32 @@
       const guess = reaction(state, "likely");
       const both = [reaction(state, "low"), reaction(state, "high")];
       const [least, most] = [Math.min(...both), Math.max(...both)];
-      const top = Math.min(100, Math.ceil((Math.max(limit, most) * 1.25 + 1) / 5) * 5);
-      const at = (n) => Math.min(100, (100 * n) / top).toFixed(1) + "%";
-      // The same rounding as the sentence underneath.
-      const shown = rise ? lab.fixed(limit, 0) : String(Math.ceil(Number(limit.toFixed(6))));
-      const whole = (n) => lab.fixed(n, 0);
+      // Three rows of little people, lined up so the longer row is easy to see.
+      const worst = rise ? most : least;
+      const rows = [
+        [rise ? "You can lose" : "You need to gain", rise ? Math.round(limit) : Math.ceil(Number(limit.toFixed(6))), "limit"],
+        [rise ? "You think you’ll lose" : "You think you’ll gain", Math.round(guess), "guess"],
+        [rise ? "If it goes badly" : "If few new people come", Math.round(worst), "worst"],
+      ];
+      const each = Math.max(1, Math.ceil(Math.max(...rows.map((row) => row[1])) / 20));
+      const person = "<svg viewBox='0 0 10 18'><circle cx='5' cy='3.5' r='3.2'/><path d='M0 18v-6a5 5 0 0 1 10 0v6z'/></svg>";
+
       // Safe: a rise that loses fewer than the limit, a cut that gains more.
       const safe = (n) => (rise ? n < limit : n >= limit);
+      const price = rise ? "higher" : "lower";
       const verdict = safe(least) && safe(most)
-        ? ["good", "Even your worst guess is on the safe side."]
+        ? ["good", "✓", "Yes, you’d earn more", "Even if it goes badly, the " + price + " price pays off."]
         : safe(guess)
-          ? ["near", "Your likely guess is safe, but your worst guess is not."]
-          : ["over", "Your likely guess is on the wrong side."];
-
-      let people = "";
-      if (rise) {
-        const lose = Math.round(guess), room = Math.round(limit);
-        for (let i = 0; i < 100; i++) {
-          people += "<i class='" + (i < lose ? "gone" : i < room ? "room" : "") + "'></i>";
-        }
-        people =
-          "<div class='people' role='img' aria-label='Of 100 customers, you expect to lose " + lose +
-          " and can afford to lose " + room + "'>" + people + "</div>" +
-          "<p class='key'><span><i></i>Stay</span><span><i class='gone'></i>You expect to lose</span>" +
-          "<span><i class='room'></i>More you could lose</span></p>";
-      }
+          ? ["near", "!", "Maybe — it could go either way", "If it goes badly, you’d earn less than now."]
+          : ["over", "✗", "No, you’d likely earn less", "With your guess, the " + price + " price does not pay off."];
 
       return (
         "<figure class='even'>" +
-        "<p class='big'><b>" + shown + "</b><span>" +
-        (rise ? "customers in every 100 is the most you can lose" : "more customers per 100 is the least you need") +
-        "</span></p>" +
-        people +
-        "<div class='meter" + (rise ? "" : " cut") + "' style='--limit:" + at(limit) + "' role='img' aria-label='Break-even at " +
-        shown + ". Your guess is " + whole(guess) + ", from " + whole(least) + " to " + whole(most) + "'>" +
-        "<em class='range-guess' style='left:" + at(least) + ";width:calc(" + at(most) + " - " + at(least) + ")'></em>" +
-        "<em class='dot' style='left:" + at(guess) + "'></em><em class='edge' style='left:" + at(limit) + "'></em></div>" +
-        "<p class='scale'><span>0</span><span>" + top + (rise ? " lost" : " gained") + "</span></p>" +
-        "<p class='note'>Line: break-even. Dot: your likely guess, " + whole(guess) + ". Shaded: " + whole(least) +
-        " to " + whole(most) + ".</p>" +
-        "<p class='verdict " + verdict[0] + "'>" + verdict[1] + "</p>" +
+        "<div class='verdict " + verdict[0] + "'><i>" + verdict[1] + "</i><p><b>" + verdict[2] + "</b><span>" + verdict[3] + "</span></p></div>" +
+        rows.map(([label, n, kind]) =>
+          "<div class='crowd " + kind + "'><p><span>" + label + "</span><b>" + n + "</b></p><div aria-hidden='true'>" +
+          person.repeat(Math.ceil(n / each)) + "</div></div>").join("") +
+        "<p class='note'>Customers out of every 100" + (each > 1 ? ". Each little person is " + each : "") + ".</p>" +
         "</figure>"
       );
     }
@@ -179,20 +165,22 @@
       if (!priced.length) {
         return (
           "<figure class='even empty'><div class='meter' style='--limit:55%'><em class='edge' style='left:55%'></em></div>" +
-          "<p>How many customers can you lose before a higher price stops paying? Try a price to see.</p>" +
+          "<p>If you charge more, some people stop coming. How many can you lose and still be better off?</p>" +
           "<button type='button' class='main' id='try-price'>Try raising prices 10%</button></figure>"
         );
       }
       const found = priced.map((subject) => ({ name: subject.name, ...break_even_for(subject) }));
       let html = found
-        .map((f, i) => (f.sentence ? picture(priced[i]) : "") + para(f.sentence ?? (list.length > 1 ? f.name + ": " : "") + f.why))
+        .map((f, i) => {
+          const name = list.length > 1 ? f.name + ": " : "";
+          if (!f.sentence) return para(name + f.why);
+          // The picture says it; the full sentence stays one tap away.
+          return (list.length > 1 ? "<h3>" + clean(f.name) + "</h3>" : "") + picture(priced[i]) +
+            "<details data-sub='even" + i + "'><summary>Say it in words</summary>" + para(f.sentence) + "</details>";
+        })
         .join("");
       if (found.some((f) => f.sentence)) {
-        html += para(
-          "Worked out with your likely supplier cost, for a month when you are not full. " +
-            "Customers lost or gained are compared with changing nothing.",
-          "note",
-        );
+        html += para("For a normal month when you are not full, using your likely supplier cost.", "note");
         if (page.price_from_data()) html += para("About the price reaction: " + lab.NOT_PROOF, "note");
       }
       return html;
