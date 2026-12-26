@@ -119,43 +119,51 @@
       return Math.abs(1 - then.demand / now.demand) * 100;
     }
 
+    // Is it above break-even? A big green, amber or red answer, then what you
+    // keep in a month: today, with the new price, and if it goes badly.
     function picture({ state }) {
       const { business, errors } = page.evaluate(state);
       if (errors.length) return "";
-      const loss = lab.break_even_loss(business, page.strategy(state), ...likely());
+      const strategy = page.strategy(state);
+      const loss = lab.break_even_loss(business, strategy, ...likely());
       if (loss === null) return "";
       const rise = loss > 0;
-      const limit = Math.abs(loss) * 100;
+      const now = lab.play_out(business, NOTHING, ...likely());
+      const then = lab.play_out(business, strategy, ...likely());
+      const each_now = lab.earned_per_unit(now);
+      const each_then = lab.earned_per_unit(then);
       const guess = reaction(state, "likely");
       const both = [reaction(state, "low"), reaction(state, "high")];
-      const [least, most] = [Math.min(...both), Math.max(...both)];
-      // Three rows of little people, lined up so the longer row is easy to see.
-      const worst = rise ? most : least;
-      const rows = [
-        [rise ? "You can lose" : "You need to gain", rise ? Math.round(limit) : Math.ceil(Number(limit.toFixed(6))), "limit"],
-        [rise ? "You think you’ll lose" : "You think you’ll gain", Math.round(guess), "guess"],
-        [rise ? "If it goes badly" : "If few new people come", Math.round(worst), "worst"],
-      ];
-      const each = Math.max(1, Math.ceil(Math.max(...rows.map((row) => row[1])) / 20));
-      const person = "<svg viewBox='0 0 10 18'><circle cx='5' cy='3.5' r='3.2'/><path d='M0 18v-6a5 5 0 0 1 10 0v6z'/></svg>";
+      const worst = (rise ? Math.max : Math.min)(...both);
+      // How much more (or less) a month, if this share of customers leaves (or comes).
+      const change = (share) =>
+        each_then * now.demand * (1 + ((rise ? -1 : 1) * share) / 100) - each_now * now.demand;
 
-      // Safe: a rise that loses fewer than the limit, a cut that gains more.
-      const safe = (n) => (rise ? n < limit : n >= limit);
-      const price = rise ? "higher" : "lower";
-      const verdict = safe(least) && safe(most)
-        ? ["good", "✓", "Yes, you’d earn more", "Even if it goes badly, the " + price + " price pays off."]
-        : safe(guess)
-          ? ["near", "!", "Maybe — it could go either way", "If it goes badly, you’d earn less than now."]
-          : ["over", "✗", "No, you’d likely earn less", "With your guess, the " + price + " price does not pay off."];
+      const edge = Math.abs(guess - Math.abs(loss) * 100) < 1;
+      const kind = edge ? "near" : change(guess) < 0 ? "over" : change(worst) < 0 ? "near" : "good";
+      const [title, text] = {
+        good: ["Good move", "Above break-even. It boosts your profit, even if it goes badly."],
+        near: edge
+          ? ["In the middle", "About break-even. You’d earn about the same as today."]
+          : ["In the middle", "Above break-even with your guess, below it if things go badly."],
+        over: ["Bad move", "Below break-even. You’d earn less than today."],
+      }[kind];
+      const arrow = { good: "M12 3l8 9h-5v9H9v-9H4z", near: "M2 12l6-6v4h8V6l6 6-6 6v-4H8v4z", over: "M12 21l-8-9h5V3h6v9h5z" }[kind];
+
+      const bars = [["Today", now.profit], ["Your guess", now.profit + change(guess)], ["If it goes badly", now.profit + change(worst)]];
+      const top = Math.max(...bars.map((bar) => bar[1]), 1);
 
       return (
-        "<figure class='even'>" +
-        "<div class='verdict " + verdict[0] + "'><i>" + verdict[1] + "</i><p><b>" + verdict[2] + "</b><span>" + verdict[3] + "</span></p></div>" +
-        rows.map(([label, n, kind]) =>
-          "<div class='crowd " + kind + "'><p><span>" + label + "</span><b>" + n + "</b></p><div aria-hidden='true'>" +
-          person.repeat(Math.ceil(n / each)) + "</div></div>").join("") +
-        "<p class='note'>Customers out of every 100" + (each > 1 ? ". Each little person is " + each : "") + ".</p>" +
-        "</figure>"
+        "<figure class='even " + kind + "'>" +
+        "<div class='verdict'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='" + arrow + "'/></svg>" +
+        "<b>" + title + "</b><span>" + text + "</span></div>" +
+        "<p class='head'>What you keep in a month</p><div class='bars'>" +
+        bars.map(([label, value], i) =>
+          "<div class='" + (i === 0 ? "was" : value > now.profit + 0.5 ? "up" : value < now.profit - 0.5 ? "down" : "was") + "'>" +
+          "<b>" + money(value) + "</b><i style='height:" + Math.max(3, (130 * value) / top).toFixed(0) + "px'></i>" +
+          "<span>" + label + "</span></div>").join("") +
+        "</div><p class='note'>Break-even: " + (rise ? "losing " : "gaining ") + lab.fixed(Math.abs(loss) * 100, 0) +
+        " of every 100 customers. Your guess: " + lab.fixed(guess, 0) + ".</p></figure>"
       );
     }
 

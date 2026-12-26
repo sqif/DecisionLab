@@ -136,17 +136,21 @@ header button{white-space:nowrap}
 
 /* the break-even picture */
 .even{margin:4px 0 10px}
-.verdict{display:flex;gap:14px;align-items:center;padding:14px;border-radius:18px;background:var(--bg);border:3px solid var(--keep)}
-.verdict i{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font:700 30px var(--head);font-style:normal;color:#fff;background:var(--keep)}
-.verdict b{display:block;font:700 20px/1.2 var(--head)}.verdict span{display:block;font-size:15px;margin-top:2px}
-.verdict.near{border-color:var(--mkt)}.verdict.near i{background:var(--mkt)}.verdict.over{border-color:var(--short)}.verdict.over i{background:var(--short)}
-.crowd{margin-top:16px;color:var(--keep)}.crowd.guess{color:var(--in)}.crowd.worst{color:var(--goods)}
-.crowd p{display:flex;justify-content:space-between;align-items:baseline;color:var(--ink);font-weight:700}.crowd p b{font:700 30px var(--head)}
-.crowd div{display:grid;grid-template-columns:repeat(20,1fr);gap:4px 3px;margin-top:4px;min-height:24px}
-.crowd svg{width:100%;fill:currentColor;animation:pop .35s ease-out backwards}.crowd svg:nth-child(even){animation-delay:.08s}
-@keyframes pop{from{opacity:0;transform:translateY(8px)}}
+.even.good{--tone:var(--keep)}.even.near{--tone:var(--mkt)}.even.over{--tone:var(--short)}
+.verdict{display:grid;justify-items:center;text-align:center;gap:4px;padding:18px 14px;border-radius:20px;border:3px solid var(--tone);background:var(--bg)}
+.verdict svg{width:84px;height:84px;fill:var(--tone);animation:arrive .6s cubic-bezier(.3,1.6,.5,1)}
+.verdict b{font:700 30px/1.15 var(--head);color:var(--tone)}.verdict span{font-size:16px}
+#more .even .head{margin-top:18px;font-weight:700;text-align:center}
+.bars{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:end;text-align:center;margin-top:8px}
+.bars b{display:block;font:700 16px var(--head)}
+.bars i{display:block;margin:4px 8px;border-radius:10px 10px 3px 3px;background:var(--dim);transform-origin:bottom;animation:grow .7s ease-out}
+.bars .up i{background:var(--keep)}.bars .down i{background:var(--short)}
+.bars span{display:block;font-size:13px;color:var(--dim)}
+#more .even .note{text-align:center;margin-top:12px}
+@keyframes arrive{from{opacity:0;transform:scale(.3)}}
+@keyframes grow{from{transform:scaleY(0)}}
 #more .even+details summary{display:list-item;cursor:pointer;font-weight:400;font-size:14px;color:var(--dim);padding:2px 0}
 .even.empty{text-align:center}.even.empty p{margin:18px 0 12px}
 .meter{position:relative;height:18px;border-radius:9px;margin-top:20px;background:linear-gradient(90deg,var(--keep) 0 var(--limit),var(--short) var(--limit) 100%)}
 .meter em{position:absolute;top:-10px;bottom:-10px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--ink)}
-@media(prefers-reduced-motion:reduce){.crowd svg{animation:none}}
+@media(prefers-reduced-motion:reduce){.verdict svg,.bars i{animation:none}}
