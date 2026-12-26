@@ -7,6 +7,10 @@ require("../checks.js");
 require("../random.js");
 require("../simulate.js");
 require("../demo.js");
+require("../price_response.js");
+require("../xlsx.js");
+require("../salesfile.js");
+require("../salesform.js");
 
 const assert = require("node:assert/strict");
 const lab = globalThis.DecisionLab;

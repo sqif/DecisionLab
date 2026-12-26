@@ -305,3 +305,8 @@ The brief's "Done" list: a real owner trying it is still open. The rest is done.
 - Checked: the demo café's bad, typical and good months and chance of loss match the Python app, also for the three "moves". Every tab, "Use my numbers" and the error messages were tried in a browser at desktop and 375 px phone width, light and dark, with no console errors. Not tried on a real phone.
 - The river is one month with the likely guesses (demo: keep AED 5,200); the headline is the typical of 5,000 months (AED 5,595). Both are labelled.
 - Still to come: the sales file and price estimate, "what matters most", break-even, comparing up to 4 strategies, "Assumptions and working".
+
+## The sales file on the web page (26 December 2026)
+
+- "Use my numbers" now takes the optional CSV or .xlsx file. It is read on the device, never sent or saved, with no library. New: `web/salesfile.js`, `web/xlsx.js`, `web/price_response.js`, `web/salesform.js`; the warnings about prices outside the file are now in `web/checks.js`.
+- `.venv\Scripts\python -m pytest tests/test_web_sales.py` puts the sample files and about 1,400 made-up files through Python and JavaScript and expects the same figures and messages (about a minute). Tried in a browser at desktop and 375 px, light and dark, with no console errors. Not tried on a real phone or with a file saved by Excel itself.

@@ -61,6 +61,14 @@
   <form autocomplete="off" novalidate>
     <h2>Your numbers</h2>
     <p class="note">Your business today, in a normal month, in AED. Nothing leaves this page and nothing is saved.</p>
+    <section id="file" aria-labelledby="file-title">
+      <h3 id="file-title">Sales file (optional)</h3>
+      <p class="hint">A CSV or Excel file with the columns date, units sold, and price or revenue. It is read on this device, and never sent or saved.</p>
+      <details><summary>How to write the file</summary><p class="hint">Write dates like 31/01/2026 (day first), 2026-01-31 or 31 Jan 2026. If one row is one sale, add a receipt number column so that copies can be told from real sales. Only the first sheet of an Excel file is read.</p></details>
+      <input type="file" id="f-file" accept=".csv,.xlsx" aria-labelledby="file-title">
+      <div id="file-said" role="status"></div>
+      <button type="button" id="f-remove" hidden>Remove the file</button>
+    </section>
     <div id="fields"></div>
     <p id="dlg-wrong" class="bad" role="alert"></p>
     <div class="buttons"><button type="button" id="cancel">Cancel</button><button class="main">Show my river</button></div>
@@ -75,6 +83,10 @@
 <script src="random.js"></script>
 <script src="simulate.js"></script>
 <script src="demo.js"></script>
+<script src="price_response.js"></script>
+<script src="xlsx.js"></script>
+<script src="salesfile.js"></script>
+<script src="salesform.js"></script>
 <script src="page.js"></script>
 </body>
 </html>

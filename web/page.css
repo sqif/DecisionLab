@@ -74,5 +74,16 @@ header button{white-space:nowrap}
 #fields .hint{color:var(--dim);font-size:13px;margin:2px 0 6px}
 #dlg .buttons{display:flex;gap:8px;margin-top:14px;justify-content:flex-end}
 #dlg .note{margin-bottom:8px}
+#file{border:1px solid var(--rule);border-radius:14px;padding:10px 12px 12px;margin-bottom:8px;overflow-wrap:break-word}
+#file h3{font:700 15px var(--head)}#file .hint{color:var(--dim);font-size:13px;margin-top:4px}
+#file summary{cursor:pointer;font-size:13px;margin-top:6px}
+#dlg input[type=file]{display:block;width:100%;margin-top:8px;padding:0;background:none;border:0;font-size:13px}
+#file-said p{font-size:13px;margin-top:8px}#file-said .warning,#file-said .error{border-left:3px solid var(--goods);padding-left:8px}
+#file-said .error{border-color:var(--short);color:var(--short)}
+#file-said h4{font:700 14px var(--head);margin-top:10px}
+#file-said table{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}#file-said td,#file-said th{text-align:left;vertical-align:top;padding:3px 6px 3px 0;border-bottom:1px solid var(--rule)}
+#file-said fieldset label{display:inline-flex;justify-content:flex-start;gap:6px;margin-right:18px;padding:0}
+#dlg #file-said input[type=radio]{width:auto}
+#f-remove{margin-top:10px;font-size:13px;padding:6px 12px}
 #said .note{margin-top:8px}
 @media(max-width:430px){header{gap:4px;padding-inline:8px}header button{padding:6px 8px}}

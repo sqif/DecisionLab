@@ -1,6 +1,7 @@
 // The screen: the "money river" page. All the maths is in the other files
-// (engine, checks, random, simulate, demo); this file only reads the boxes,
-// asks those files for the answers, and draws them. Nothing is saved.
+// (engine, checks, random, simulate, demo, price_response, xlsx, salesfile,
+// salesform); this file only reads the boxes, asks those files for the answers,
+// and draws them. Nothing is saved.
 
 (function (lab) {
   "use strict";
@@ -45,6 +46,9 @@
   let extras = []; // your own costs: { name, amt, per: "month" | "sale" }
   let is_demo = true;
   const touched = new Set(); // guesses you have typed yourself
+  // The sales file in use, or null: { name, report, response, includes_vat,
+  // sales_fill, sales_before }.
+  let sales = null;
   let S; // what you are trying: price change in %, the rest as amounts
 
   const customers = (business) => lab.normal_demand(business);
@@ -92,6 +96,29 @@
 
   const outside = () => lab.Outside(guess);
 
+  // ------------------------------------------------------------- the sales file
+
+  const POINTS = ["low", "likely", "high"];
+  const FILE_BOXES = ["units_sold", "quiet_units", "busy_units"];
+  const PRICE_BOXES = POINTS.map((p) => "lost_if_price_up_10_" + p);
+
+  // The boxes a file can fill, as they are now, with what the file put there.
+  function file_values() {
+    const values = { sales_fill: sales ? sales.sales_fill : {} };
+    for (const key of FILE_BOXES) values[key] = base[key];
+    POINTS.forEach((p, i) => (values[PRICE_BOXES[i]] = answers.lost_if_price_up_10[p]));
+    return values;
+  }
+
+  const price_from_data = () => lab.response_from_data(file_values());
+
+  // The prices the file knows about, without VAT, or null.
+  const price_seen = () =>
+    sales && lab.price_range(sales.report, sales.includes_vat, price_from_data() ? sales.response.level_prices : []);
+
+  // "Your estimate" or "From your data".
+  const source = (is_data) => (is_data ? "From your data" : "Your estimate");
+
   // ------------------------------------------------------------- the answers
 
   let remembered = new Map(); // until something changes, so 5,000 runs are not redone
@@ -103,7 +130,7 @@
     const business = what_if(s);
     const move = strategy(s);
     const list = is_today(s) ? [NOTHING] : [NOTHING, move];
-    const { errors, warnings } = lab.check_inputs(business, outside(), answers, list);
+    const { errors, warnings } = lab.check_inputs(business, outside(), answers, list, price_seen(), price_from_data());
     let result = { errors, warnings };
     if (!errors.length) {
       const months = lab.play_out_runs(business, outside(), answers, [move])[0];
@@ -168,7 +195,24 @@
     verdict += "<span class='loss'>Loses money in " + months_in(stats.lose) + ".</span>";
     if (lost > 0.5) verdict += "<i>About " + f(lost) + " customers a month turned away: not enough room to serve them.</i>";
     const notes = stats.warnings.filter((w) => !w.includes("turned away"));
-    if (S.price_change < 0) notes.push("Using your answer about a price rise for a price cut is an assumption.");
+    const from_file = price_from_data();
+    if (from_file && S.price_change !== 0 && price_seen() === null) {
+      notes.push(
+        "Please say whether the prices in your sales file include VAT (in “Use my numbers”). Until then " +
+          "the app cannot warn you when a new price is beyond the prices in the file.",
+      );
+    }
+    if (lab.from_data(file_values()).size) {
+      notes.push(
+        "The numbers marked “From your data” come from your sales file. " +
+          (from_file
+            ? "How customers react to price also comes from it. Everything else is your estimate."
+            : "Everything else, including how customers react to price, is your estimate.") +
+          " Past sales are not a promise.",
+      );
+      if (from_file && S.price_change !== 0) notes.push("About the price reaction: " + lab.NOT_PROOF);
+    }
+    if (!from_file && S.price_change < 0) notes.push("Using your answer about a price rise for a price cut is an assumption.");
     return (
       "<small>In a typical month you " + (stats.typical < 0 ? "lose" : "keep") + "</small>" +
       "<span class='num' style='color:var(" + (stats.typical < 0 ? "--short" : "--keep") + ")'>" + money(stats.typical) + "</span>" +
@@ -217,13 +261,36 @@
     $("ask-cut").hidden = guess.competitors !== lab.CUT;
     $("ask-stopped").hidden = !(S.mkt < base.marketing);
     for (const note of document.querySelectorAll(".example-answer")) {
-      note.hidden = is_demo || touched.has(note.dataset.k);
+      note.hidden = is_demo || touched.has(note.dataset.k) || (note.dataset.k === "lost_if_price_up_10" && price_from_data());
     }
+    show_sources();
     $("back").hidden = is_today(S);
     $("example").hidden = !is_demo;
-    $("source").textContent = is_demo ? "Example business, made-up numbers" : "Your estimates. Nothing is saved.";
+    $("source").textContent = is_demo
+      ? "Example business, made-up numbers"
+      : (lab.from_data(file_values()).size ? "Your estimates and sales file." : "Your estimates.") + " Nothing is saved.";
     story_words();
     sprites = null;
+  }
+
+  // Which of the numbers on the page still come from the sales file.
+  function show_sources() {
+    const found = lab.from_data(file_values());
+    const from_file = price_from_data();
+    $("ask-price").querySelector(".tag").textContent = source(from_file);
+    const response = sales && sales.response;
+    $("price-file").textContent = from_file
+      ? "From your sales file. " + lab.NOT_PROOF
+      : response && !response.usable ? lab.price_summary(response) : "";
+    const months = ["Quiet", "Normal", "Busy"];
+    const known = [found.has("quiet_units"), found.has("units_sold"), found.has("busy_units")];
+    $("ask-busy").querySelector(".tag").textContent = known.every(Boolean)
+      ? "From your data"
+      : known.some(Boolean)
+        ? months.filter((_, i) => known[i]).join(" and ") + ": from your data"
+        : "Your estimate";
+    $("k-cust").closest(".knob").querySelector(".tag").textContent =
+      source(found.has("units_sold") && S.cust === customers(base));
   }
 
   // Something about the business or the guesses changed.
@@ -360,8 +427,6 @@
 
   // ------------------------------------------------------------- your guesses
 
-  const POINTS = ["low", "likely", "high"];
-
   function three(key, values, names = ["At least", "Likely", "At most"]) {
     return (
       "<div class='three'>" +
@@ -390,7 +455,8 @@
     $("asks").innerHTML =
       ask("ask-price", "lost_if_price_up_10",
         "If you raise prices 10% and competitors do not change theirs, how many of every 100 customers would you lose?",
-        three("lost_if_price_up_10", range_values(answers.lost_if_price_up_10))) +
+        three("lost_if_price_up_10", range_values(answers.lost_if_price_up_10)) +
+        "<p class='example-answer' id='price-file'></p>") +
       ask("ask-competitors", null, "What will your competitors do?",
         "<label class='one'><select data-g='competitors' aria-label='What will your competitors do?'>" +
         competitor_choice.map(([v, words]) => "<option value='" + v + "'" + (guess.competitors === v ? " selected" : "") + ">" + words + "</option>").join("") +
@@ -598,7 +664,7 @@
         ? "<select id='f-" + key + "'><option value='yes'>Yes</option><option value='no'>No</option></select>"
         : "<input type='number' min='0' step='any' id='f-" + key + "' value='" + (base[key] ?? "") + "'>";
       return (
-        "<label id='row-" + key + "'><span>" + label + " " + TAG + "</span>" + box + "</label>" +
+        "<label id='row-" + key + "'><span>" + label + " <span class='tag'>Your estimate</span></span>" + box + "</label>" +
         (key === "price_includes_vat" ? "<p class='hint'>Choose No if you are not VAT registered. If Yes, give costs without the VAT you claim back.</p>" : "")
       );
     }).join("");
@@ -606,8 +672,18 @@
     $("dlg-wrong").textContent = "";
     show_turned_away();
 
+    // The file is tried out here, and kept only if you press "Show my river".
+    draft = {
+      ...(sales ?? { name: "", report: null, response: null, includes_vat: null, sales_fill: {}, sales_before: {} }),
+      lost: { ...answers.lost_if_price_up_10 },
+    };
+    $("f-file").value = "";
+    reading++;
+    SUBMIT.disabled = false;
+    show_file();
+
     // Until you type your own, quiet and busy months move with the normal month.
-    let own_spread = false;
+    own_spread = "quiet_units" in draft.sales_fill;
     const from = { now: customers(base), quiet: base.quiet_units, busy: base.busy_units };
     $("fields").oninput = (e) => {
       if (e.target.id === "f-quiet_units" || e.target.id === "f-busy_units") own_spread = true;
@@ -617,10 +693,111 @@
         $("f-busy_units").value = Math.round((from.busy * units) / from.now);
       }
       show_turned_away();
+      label_boxes();
     };
     $("dlg").showModal();
   };
   $("cancel").onclick = () => $("dlg").close();
+  $("dlg").onclose = () => reading++; // a file still being read is no longer wanted
+
+  let draft; // the sales file as tried out in the dialog
+  let own_spread = false;
+  let reading = 0; // counts files, so that only the last one chosen is used
+
+  // The dialog's boxes and the draft answers, as one list.
+  function draft_values() {
+    const values = { sales_fill: draft.sales_fill, sales_before: draft.sales_before };
+    for (const key of FILE_BOXES) values[key] = typed($("f-" + key));
+    POINTS.forEach((p, i) => (values[PRICE_BOXES[i]] = draft.lost[p]));
+    return values;
+  }
+
+  // Puts what the file gives into the boxes. An empty "found" takes it out.
+  function fill_boxes(found) {
+    const values = draft_values();
+    lab.fill_from_sales(values, found);
+    for (const key of FILE_BOXES) $("f-" + key).value = values[key] ?? "";
+    POINTS.forEach((p, i) => (draft.lost[p] = values[PRICE_BOXES[i]]));
+    draft.sales_fill = values.sales_fill;
+    draft.sales_before = values.sales_before;
+    if ("quiet_units" in values.sales_fill) own_spread = true;
+    show_turned_away();
+    label_boxes();
+  }
+
+  function label_boxes() {
+    const found = lab.from_data(draft_values());
+    for (const key of FILE_BOXES) $("row-" + key).querySelector(".tag").textContent = source(found.has(key));
+  }
+
+  // What was found in the file.
+  function show_file() {
+    const { report, response, name } = draft;
+    $("f-remove").hidden = !report;
+    if (!report) {
+      $("file-said").innerHTML = "";
+      return;
+    }
+    let html = "<p><b>" + clean(name) + "</b></p>" +
+      lab.sales_notes(report).map(([kind, text]) => "<p class='" + kind + "'>" + clean(text) + "</p>").join("");
+    if (!report.problem) {
+      const row = (cells, tag) => "<tr>" + cells.map((c) => "<" + tag + ">" + clean(c) + "</" + tag + ">").join("") + "</tr>";
+      const radio = (value, words) =>
+        "<label><input type='radio' name='file-vat' value='" + value + "'" + (draft.includes_vat === value ? " checked" : "") + ">" + words + "</label>";
+      html +=
+        "<details><summary>See the months in your file</summary><table>" +
+        row(["Month", "Units sold", "Rows", "Used"], "th") + lab.month_table(report).map((m) => row(m, "td")).join("") +
+        "</table></details>" +
+        "<h4>How customers reacted to price</h4><p>" + clean(lab.price_summary(response)) + "</p>" +
+        (response.usable ? "<p class='hint'>" + clean(lab.NOT_PROOF) + "</p><p>The three answers are filled in under “Your guesses”.</p>" : "") +
+        "<fieldset><legend>Do the prices or revenue in this file include 5% VAT?</legend>" + radio(true, "Yes") + radio(false, "No") +
+        "<p class='hint'>Needed to compare your new prices with the prices in the file, and to warn you when a new price is beyond them.</p></fieldset>";
+    }
+    $("file-said").innerHTML = html;
+  }
+
+  $("file-said").onchange = (e) => {
+    if (e.target.name === "file-vat") draft.includes_vat = e.target.value === "true";
+  };
+
+  const SUBMIT = $("dlg").querySelector(".buttons .main");
+
+  $("f-file").onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const mine = ++reading;
+    $("file-said").textContent = "Reading the file…";
+    SUBMIT.disabled = true;
+    let report, response = null;
+    try {
+      // The same limit as the Python app.
+      if (file.size > 10 * 1024 * 1024) {
+        throw new Error(file.name + " is larger than 10 MB. Please use a smaller file.");
+      }
+      report = await lab.read_sales(file.name, new Uint8Array(await file.arrayBuffer()));
+      if (!report.problem) response = lab.estimate(report.weeks);
+    } catch (error) {
+      if (mine === reading) {
+        show_file();
+        $("file-said").insertAdjacentHTML("beforeend", "<p class='error'>" + clean(error.message) + "</p>");
+        SUBMIT.disabled = false;
+      }
+      return;
+    }
+    if (mine !== reading) return;
+    SUBMIT.disabled = false;
+    Object.assign(draft, { name: file.name, report, response, includes_vat: null });
+    fill_boxes({ ...lab.suggestions(report), ...lab.price_answers(response) });
+    show_file();
+  };
+
+  $("f-remove").onclick = () => {
+    fill_boxes({});
+    Object.assign(draft, { name: "", report: null, response: null, includes_vat: null });
+    $("f-file").value = "";
+    show_file();
+    $("f-file").focus();
+  };
 
   $("dlg").querySelector("form").onsubmit = (e) => {
     e.preventDefault();
@@ -632,13 +809,17 @@
     if ($("row-turned_away").hidden) business.turned_away = 0;
     // The example's premises say nothing about yours: ask when it is needed.
     if (is_demo) business.premises_capacity = null;
-    const errors = problems(business, guess, answers);
+    const { lost, ...file } = draft;
+    const replies = { ...answers, lost_if_price_up_10: lost };
+    const errors = problems(business, guess, replies);
     if (business.staff !== null && !Number.isInteger(business.staff)) errors.push("Number of staff must be a whole number.");
     if (errors.length) {
       $("dlg-wrong").textContent = errors.join(" ");
       return;
     }
     base = business;
+    answers = replies;
+    sales = file.report ? file : null;
     is_demo = false;
     touched.add("busy"); // the quiet and busy months are now yours
     S = today_state();

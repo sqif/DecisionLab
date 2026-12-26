@@ -7,8 +7,9 @@
 //
 // An empty box must be passed as null ("is missing"), not as NaN or "".
 //
-// Not copied yet: the warnings about prices outside an uploaded sales file.
-// The sales file is a later step.
+// price_seen is the [lowest, highest] price without VAT in the sales file, if
+// one was chosen. response_from_data says whether the answer about a price rise
+// comes from that file.
 
 (function (lab) {
   "use strict";
@@ -278,7 +279,30 @@
     return [];
   }
 
-  function find_warnings(business, outside, answers, strategies) {
+  // A warning if a new price is beyond what the sales file can tell.
+  function outside_the_file(business, strategy, price_seen, response_from_data) {
+    if (price_seen === null || strategy.price_change === 0) return [];
+    const [low, high] = price_seen;
+    const price =
+      lab.net_price(business.price, business.price_includes_vat) * (1 + strategy.price_change / 100);
+    // Half a fils of room, because computers store decimals with tiny errors.
+    if (low - 0.005 <= price && price <= high + 0.005) return [];
+    const words = lab.two_decimals;
+    const seen = `AED ${words(low)} to ${words(high)}`;
+    if (response_from_data) {
+      return [
+        `${strategy.name}: AED ${words(price)} without VAT is beyond the prices ` +
+          `your sales file could learn from (${seen}). How customers react ` +
+          "there is a guess, not something your data shows.",
+      ];
+    }
+    return [
+      `${strategy.name}: AED ${words(price)} without VAT is outside the prices in ` +
+        `your sales file (${seen}), so the result is less certain.`,
+    ];
+  }
+
+  function find_warnings(business, outside, answers, strategies, price_seen, response_from_data) {
     const warnings = [];
 
     // Normal always lies between the two, so these being equal means all three are.
@@ -304,7 +328,9 @@
     const likely_answers = lab.at(answers, "likely");
     for (const strategy of strategies) {
       const name = strategy.name;
-      if (Math.abs(strategy.price_change) > BIG_PRICE_CHANGE) {
+      // With an answer from data, the prices in the file are the better test.
+      const data_decides = response_from_data && price_seen !== null;
+      if (Math.abs(strategy.price_change) > BIG_PRICE_CHANGE && !data_decides) {
         warnings.push(
           `${name}: this price change is much bigger than the 10% you were ` +
             "asked about, so the result is less certain.",
@@ -319,6 +345,7 @@
             "marketing amount you were asked about, so the result is less certain.",
         );
       }
+      warnings.push(...outside_the_file(business, strategy, price_seen, response_from_data));
       const month = lab.play_out(business, strategy, likely_outside, likely_answers);
       warnings.push(...earns_too_little(name, month));
       if (month.turned_away > 0.5) {
@@ -330,10 +357,11 @@
 
   // outside.supplier_cost_change and the answers in use must be Ranges.
   // Warnings use the likely answers, and are worked out only if nothing is wrong.
-  function check_inputs(business, outside, answers, strategies) {
+  function check_inputs(business, outside, answers, strategies, price_seen = null, response_from_data = false) {
     const errors = find_errors(business, outside, answers, strategies);
     if (errors.length > 0) return { errors, warnings: [] };
-    return { errors: [], warnings: find_warnings(business, outside, answers, strategies) };
+    const warnings = find_warnings(business, outside, answers, strategies, price_seen, response_from_data);
+    return { errors: [], warnings };
   }
 
   lab.check_inputs = check_inputs;
