@@ -298,3 +298,10 @@ The brief's "Done" list: a real owner trying it is still open. The rest is done.
 - Check them: `node --test "web/tests/*.test.js"` (the PLAN.md examples) and `.venv\Scripts\python -m pytest tests/test_web.py` (6,000 made-up businesses through both languages, about 3 minutes).
 - Not copied yet: the sales file and price estimate (with its two price warnings), the plain-word sentences (`explain.py`) and the "Assumptions and working" rows (`assumptions.py`).
 - **A change to the Python maths or messages must be made in `web/` too.** `tests/test_web.py` fails if they differ.
+
+## The money river page, on the real maths (26 December 2026)
+
+- `web/index.html` is the approved money river running on the maths in `web/`. Open the file in a browser: no install, no build, no internet. The screen code is `page.js`, the look `page.css`, the fonts `fonts.css`. The mockup in `docs/mockups/` is unchanged.
+- Checked: the demo café's bad, typical and good months and chance of loss match the Python app, also for the three "moves". Every tab, "Use my numbers" and the error messages were tried in a browser at desktop and 375 px phone width, light and dark, with no console errors. Not tried on a real phone.
+- The river is one month with the likely guesses (demo: keep AED 5,200); the headline is the typical of 5,000 months (AED 5,595). Both are labelled.
+- Still to come: the sales file and price estimate, "what matters most", break-even, comparing up to 4 strategies, "Assumptions and working".

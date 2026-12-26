@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DECISIONLAB</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<header><h1>DECISIONLAB</h1><button id="theme">Dark</button><button id="mine">Use my numbers</button><button id="skip" class="main">Try a decision</button></header>
+
+<div id="story"><div id="stage">
+  <div id="head" aria-live="polite"><h2></h2><p></p></div>
+  <div id="wrap"><canvas id="c" role="img" aria-label="Money flowing from customers into costs and what you keep"></canvas><div id="dots"><i></i><i></i><i></i><i></i><i></i></div></div>
+
+  <div id="dock" hidden>
+    <p id="example" class="note">Demo Café (fictional). Every number is made up.</p>
+    <div id="result" aria-live="polite"></div>
+
+    <!-- Shown only when you hire: the engine then needs to know this. -->
+    <div id="premises" hidden>
+      <label for="premises-in">With more staff, what is the most customers your premises could serve in a month? <span class="tag">Your estimate</span></label>
+      <input id="premises-in" type="number" min="0" step="any" autocomplete="off">
+    </div>
+
+    <div id="tabs" role="tablist"><button role="tab" data-t="moves" aria-selected="true">Try a move</button><button role="tab" data-t="knobs" aria-selected="false">Change numbers</button><button role="tab" data-t="guesses" aria-selected="false">Your guesses</button><button role="tab" data-t="goal" aria-selected="false">Reach a goal</button></div>
+
+    <div id="moves"></div>
+
+    <div id="knobs" hidden>
+      <div id="sliders"></div>
+      <div id="own"></div>
+      <button id="add" type="button">+ Add your own cost</button>
+      <form id="new" hidden autocomplete="off" novalidate>
+        <input id="n-name" placeholder="What is it? e.g. delivery" maxlength="30" aria-label="Name of the cost">
+        <div class="row"><input id="n-amt" type="number" min="0" step="any" placeholder="AED" aria-label="Amount in AED"><select id="n-per" aria-label="How often"><option value="month">every month</option><option value="sale">on every sale</option></select></div>
+        <p id="n-wrong" class="bad" role="alert"></p>
+        <button class="main">Add it</button>
+      </form>
+    </div>
+
+    <div id="guesses" hidden>
+      <p class="note">Estimates only you can make. The example ones are made up.</p>
+      <div id="asks"></div>
+      <p id="wrong" class="bad" role="alert"></p>
+    </div>
+
+    <form id="goal" hidden autocomplete="off" novalidate>
+      <p>How much do you want to keep each month?</p>
+      <div class="chips"></div>
+      <div class="row"><input id="target" type="number" value="10000" step="500" aria-label="Amount in AED"><button class="main">Show me how</button></div>
+      <div id="said" role="status"></div>
+    </form>
+
+    <div class="foot"><span id="source">Example business, made-up numbers</span><button id="back">Back to today</button></div>
+  </div>
+</div></div>
+
+<dialog id="dlg">
+  <form autocomplete="off" novalidate>
+    <h2>Your numbers</h2>
+    <p class="note">Your business today, in a normal month, in AED. Nothing leaves this page and nothing is saved.</p>
+    <div id="fields"></div>
+    <p id="dlg-wrong" class="bad" role="alert"></p>
+    <div class="buttons"><button type="button" id="cancel">Cancel</button><button class="main">Show my river</button></div>
+  </form>
+</dialog>
+
+<noscript>DECISIONLAB needs JavaScript switched on.</noscript>
+
+<!-- The calculations, in this order, then the screen. -->
+<script src="engine.js"></script>
+<script src="checks.js"></script>
+<script src="random.js"></script>
+<script src="simulate.js"></script>
+<script src="demo.js"></script>
+<script src="page.js"></script>
+</body>
+</html>
