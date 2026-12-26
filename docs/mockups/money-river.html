@@ -22,29 +22,45 @@ header h1{font-size:19px;letter-spacing:.02em;margin-right:auto}
 #head p{color:var(--dim);margin-top:8px;font-size:clamp(15px,1.5vw,18px);max-width:60ch}
 #wrap{flex:1;min-height:0;position:relative}canvas{position:absolute;inset:0;width:100%;height:100%}
 #dots{display:flex;gap:6px;position:absolute;left:50%;bottom:14px;translate:-50% 0}#dots i{width:26px;height:4px;border-radius:2px;background:var(--rule)}#dots i.on{background:var(--ink)}
-#dock{background:var(--card);border-top:1px solid var(--rule);padding:12px clamp(12px,3vw,32px) 14px;max-height:52vh;overflow:auto}
-#result{display:flex;gap:6px 28px;flex-wrap:wrap;align-items:baseline;margin-bottom:10px}
-#result .num{font-size:30px;font-weight:700}#result span{color:var(--dim)}#result b{color:var(--ink)}
-#knobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px 24px}
-#knobs label{display:block}#knobs output{float:right;font-weight:700}
+#dock{background:var(--card);border-top:1px solid var(--rule);padding:14px 18px 18px;max-height:58vh;overflow:auto}
+#stage.play{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 370px}
+.play #head{grid-area:1/1;min-height:0;padding-bottom:6px}.play #head h2{font-size:clamp(24px,3vw,38px)}.play #wrap{grid-area:2/1}
+.play #dock{grid-area:1/2/3/3;max-height:none;border-top:0;border-left:1px solid var(--rule);padding-top:68px}
+@media(max-width:819px){#stage.play{display:flex}.play #wrap{flex:1 0 32vh}.play #dock{max-height:54vh;border:0;border-top:1px solid var(--rule);padding-top:12px}}
+#result small{display:block;color:var(--dim);font-size:15px}#result .num{display:block;font-size:44px;font-weight:700;line-height:1.1}
+.range{display:flex;justify-content:space-between;margin-top:8px;padding:8px 14px;background:var(--bg);border-radius:12px}.range b{display:block;font:700 19px "Bricolage Grotesque",sans-serif}
+#verdict{margin-top:8px;min-height:44px}#verdict i{font-style:normal;color:var(--short);display:block}
+#tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--bg);border-radius:999px;padding:4px;margin:10px 0}
+#tabs button{border:0;background:none;padding:7px 4px;font-size:14px}#tabs button[aria-selected=true]{background:var(--btn);color:var(--btnink)}
+.move{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border-radius:14px;padding:11px 14px;margin-bottom:8px;font-weight:400}
+.move span{flex:1}.move b{display:block}.move small{color:var(--dim);font-size:13px}.move em{font-style:normal;font:700 16px "Bricolage Grotesque",sans-serif;white-space:nowrap}
+.move[aria-pressed=true]{border:2px solid var(--in);padding:10px 13px}.move[aria-pressed=true] b::after{content:" \2713";color:var(--in)}
+.knob{padding:6px 0;border-bottom:1px solid var(--rule)}.knob output{float:right;font-weight:700}.knob label{font-size:15px}
+.knob div{display:flex;gap:8px;align-items:center}.knob button{width:32px;height:32px;padding:0;flex:none;font-size:18px}
 input[type=range]{width:100%;accent-color:var(--in);height:28px}
-#moves{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
-#moves input,dialog input{width:120px;background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:7px 10px}
-#said{color:var(--dim);flex-basis:100%;min-height:22px}
+#goal p{margin-bottom:8px}.chips{display:flex;gap:6px;margin-bottom:8px}.chips button{flex:1;padding:7px 4px;font-size:14px;white-space:nowrap}.row{display:flex;gap:8px}
+#goal input,dialog input{width:120px;background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:7px 10px}#goal input{flex:1;min-width:0}
+#said{margin-top:10px}#said li{margin:4px 0 0 20px}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;color:var(--dim);font-size:13px}
 dialog{margin:auto;border:1px solid var(--rule);border-radius:20px;background:var(--card);color:var(--ink);padding:24px;width:min(440px,92vw)}
 dialog::backdrop{background:#0006}dialog label{display:flex;justify-content:space-between;align-items:center;padding:7px 0;gap:12px}
 @media(max-width:700px){#head{min-height:140px;padding-top:58px}#knobs{grid-template-columns:1fr 1fr;gap:6px 14px}#dock{max-height:46vh}header h1{font-size:15px}header button{padding:6px 10px;font-size:13px}}
+header button{white-space:nowrap}
+@media(max-width:430px){header{gap:6px;padding-inline:10px}header h1{font-size:13px}header button{padding:6px 9px;font-size:12px}}
 </style></head><body>
 <header><h1>DECISIONLAB</h1><button id="theme">Dark</button><button id="mine">Use my numbers</button><button id="skip" class="main">Try a decision</button></header>
 <div id="story"><div id="stage">
 <div id="head" aria-live="polite"><h2></h2><p></p></div>
 <div id="wrap"><canvas id="c" role="img" aria-label="Money flowing from customers into costs and what you keep"></canvas><div id="dots"><i></i><i></i><i></i><i></i><i></i></div></div>
 <div id="dock" hidden>
-<div id="result"></div>
-<div id="knobs"></div>
-<div id="moves"><button data-m="price">Raise prices 10%</button><button data-m="staff">Let one person go</button><button data-m="ads">Add AED 2,000 of adverts</button><button data-m="reset">Back to today</button>
-<form id="goal" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-left:auto"><label for="target">I want to keep AED</label><input id="target" type="number" value="10000" step="500"><button class="main">Find a way</button></form>
-<p id="said" role="status"></p></div></div>
+<div id="result" aria-live="polite"></div>
+<div id="tabs" role="tablist"><button role="tab" data-t="moves" aria-selected="true">Try a move</button><button role="tab" data-t="knobs" aria-selected="false">Change numbers</button><button role="tab" data-t="goal" aria-selected="false">Reach a goal</button></div>
+<div id="moves"></div>
+<div id="knobs" hidden></div>
+<form id="goal" hidden><p>How much do you want to keep each month?</p><div class="chips"><button type="button" data-g="8000">AED 8,000</button><button type="button" data-g="10000">AED 10,000</button><button type="button" data-g="15000">AED 15,000</button></div>
+<div class="row"><input id="target" type="number" value="10000" step="500" aria-label="Amount in AED"><button class="main">Show me how</button></div><div id="said" role="status"></div></form>
+<div class="foot"><span id="source">Example business, made-up numbers</span><button id="back">Back to today</button></div>
+</div>
 </div></div>
 <dialog id="dlg"><form method="dialog"><h2>Your numbers</h2><p style="color:var(--dim);margin-bottom:8px">Your estimates for a normal month. Nothing leaves this page.</p><div id="fields"></div>
 <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end"><button value="no">Cancel</button><button value="yes" class="main">Show my river</button></div></form></dialog>
@@ -68,29 +84,35 @@ return{served,income,goods,rent:s.rent,staff,mkt:s.mkt,keep:income-goods-s.rent-
 let now,stats,today,target;
 function sim(s){const k=DRAWS.map(d=>month(s,d).keep),o=[...k].sort((a,b)=>a-b),n=k.length;return{k,bad:o[n*.1|0],typ:month(s,MID).keep,good:o[n*.9|0],lose:Math.round(100*o.filter(v=>v<0).length/n)}}
 const PARTS=[["goods","Cost of what you sell","--goods"],["rent","Rent and bills","--rent"],["staff","Staff","--staff"],["mkt","Adverts","--mkt"],["keep","You keep","--keep"]];
+const MOVES=[
+["spend","Raise prices 10%","Some customers leave, the rest pay more",b=>+(b.spend*1.1).toFixed(2)],
+["staff","Let one person go","Save their pay, but serve fewer people",b=>Math.max(0,b.staff-1)],
+["mkt","Advertise more","AED 2,000 more a month brings more people",b=>b.mkt+2000]];
+const signed=d=>(d>=0?"+":"\u2212")+"AED "+f(Math.abs(d));
+const show=(k,v)=>k==="spend"||k==="cost"?"AED "+(+v).toFixed(2):(k==="cust"||k==="staff"?"":"AED ")+f(v);
 function update(){
 target=month(S,MID);stats=sim(S);today=sim(base);
-for(const[k,,,u]of FIELD){const i=$("k-"+k);if(!i)continue;i.value=S[k];i.previousElementSibling.textContent=u+(k==="spend"||k==="cost"?(+S[k]).toFixed(k==="cost"?2:1):f(S[k]))}
-const same=FIELD.every(([k])=>S[k]===base[k]),beat=Math.round(100*stats.k.filter((v,i)=>v>today.k[i]+1).length/stats.k.length),d=stats.typ-today.typ;
-$("result").innerHTML="<span>Typical month you keep <b class='num' style='color:var("+(stats.typ<0?"--short":"--keep")+")'>AED "+f(stats.typ)+"</b></span><span>Bad month <b>"+f(stats.bad)+"</b></span><span>Good month <b>"+f(stats.good)+"</b></span><span>Loses money <b>"+stats.lose+" in 100</b></span>"+(same?"<span><b>This is today</b></span>":"<span><b>"+(d>=0?"+":"−")+f(Math.abs(d))+"</b> against today, better in <b>"+beat+" of 100</b> months</span>")+(target.lost>1?"<span style='color:var(--short)'>"+f(target.lost)+" customers turned away: too few staff</span>":"");
-sprites=null}
+for(const[k]of FIELD){const i=$("k-"+k);i.value=S[k];$("o-"+k).textContent=show(k,S[k])}
+const same=FIELD.every(([k])=>S[k]===base[k]),beat=Math.round(100*stats.k.filter((v,i)=>v>today.k[i]+1).length/stats.k.length),d=stats.typ-today.typ,money=v=>(v<0?"\u2212":"")+"AED "+f(Math.abs(v));
+$("result").innerHTML="<small>In a typical month you "+(stats.typ<0?"lose":"keep")+"</small><span class='num' style='color:var("+(stats.typ<0?"--short":"--keep")+")'>"+money(stats.typ)+"</span><div class='range'><span><small>Bad month</small><b>"+money(stats.bad)+"</b></span><span style='text-align:right'><small>Good month</small><b>"+money(stats.good)+"</b></span></div><div id='verdict'>"+(same?"This is your business today.":Math.abs(d)<1?"About the same as today.":"<b>"+money(Math.abs(d))+(d>0?" more":" less")+"</b> than today. Better than today in "+beat+" of 100 months.")+(stats.lose?" Loses money in "+stats.lose+" of 100 months.":"")+(target.lost>1?"<i>"+f(target.lost)+" customers a month turned away: not enough staff.</i>":"")+"</div>";
+$("moves").innerHTML=MOVES.map(([k,t,w,to])=>{const on=S[k]===to(base),one=month({...base,[k]:to(base)},MID).keep-today.typ;return"<button class='move' data-k='"+k+"' aria-pressed='"+on+"'><span><b>"+t+"</b><small>"+w+"</small></span><em style='color:var("+(one>=0?"--keep":"--short")+")'>"+signed(one)+"</em></button>"}).join("");
+$("back").hidden=same;sprites=null}
 /* controls */
-for(const[k,label,step]of FIELD){const l=document.createElement("label");l.innerHTML=label+"<output></output><input type='range' id='k-"+k+"' step='"+step+"'>";$("knobs").append(l)}
+for(const[k,label,step]of FIELD){const l=document.createElement("div");l.className="knob";l.innerHTML="<label for='k-"+k+"'>"+label+"</label><output id='o-"+k+"'></output><div><button type='button' aria-label='Less'>\u2212</button><input type='range' id='k-"+k+"' step='"+step+"'><button type='button' aria-label='More'>+</button></div>";$("knobs").append(l);
+const i=l.querySelector("input"),[less,more]=l.querySelectorAll("button"),set=()=>{S[k]=+i.value;$("said").textContent="";update()};i.oninput=set;less.onclick=()=>{i.stepDown();set()};more.onclick=()=>{i.stepUp();set()}}
 function ranges(){for(const[k]of FIELD){const i=$("k-"+k),b=base[k];i.min=k==="staff"?Math.max(0,b-3):k==="rent"?Math.round(b*.5/500)*500:k==="mkt"?0:k==="spend"?Math.round(b*.8*2)/2:k==="cust"?Math.round(b*.5/50)*50:Math.round(b*.6*4)/4;
-i.max=k==="staff"?b+3:k==="mkt"?Math.max(8000,b*3):k==="spend"?Math.round(b*1.4*2)/2:k==="rent"?Math.max(1000,Math.round(b*1.6/500)*500):k==="cust"?Math.max(100,Math.round(b*1.5/50)*50):Math.max(1,Math.round(b*1.6*4)/4);
-i.oninput=()=>{S[k]=+i.value;$("said").textContent="";update()}}}
-$("moves").onclick=e=>{const m=e.target.dataset.m;if(!m)return;
-if(m==="reset"){S={...base};$("said").textContent=""}
-if(m==="price"){S.spend=+(base.spend*1.1).toFixed(2);$("said").textContent="Prices up 10%. Some customers leave; each one who stays pays more."}
-if(m==="staff"){S.staff=Math.max(0,base.staff-1);$("said").textContent="One person fewer. You save their pay, and can serve fewer customers."}
-if(m==="ads"){S.mkt=base.mkt+2000;$("said").textContent="More adverts. More customers, at a price."}update()};
+i.max=k==="staff"?b+3:k==="mkt"?Math.max(8000,b*3):k==="spend"?Math.round(b*1.4*2)/2:k==="rent"?Math.max(1000,Math.round(b*1.6/500)*500):k==="cust"?Math.max(100,Math.round(b*1.5/50)*50):Math.max(1,Math.round(b*1.6*4)/4)}}
+$("tabs").onclick=e=>{const t=e.target.dataset.t;if(!t)return;for(const b of $("tabs").children)b.setAttribute("aria-selected",b.dataset.t===t);for(const n of["moves","knobs","goal"])$(n).hidden=n!==t};
+$("moves").onclick=e=>{const c=e.target.closest(".move");if(!c)return;const[k,,,to]=MOVES.find(m=>m[0]===c.dataset.k);S[k]=S[k]===to(base)?base[k]:to(base);$("said").textContent="";update();$("moves").querySelector("[data-k='"+k+"']").focus()};
+$("back").onclick=()=>{S={...base};$("said").textContent="";update()};
+document.querySelector(".chips").onclick=e=>{const v=e.target.dataset.g;if(v){$("target").value=v;$("goal").requestSubmit()}};
 $("goal").onsubmit=e=>{e.preventDefault();const t=+$("target").value;let best=null;
 for(let p=-10;p<=20;p+=2)for(let a=-1000;a<=4000;a+=1000)for(let st=-1;st<=1;st++){const s={...base,spend:+(base.spend*(1+p/100)).toFixed(2),mkt:Math.max(0,base.mkt+a),staff:Math.max(0,base.staff+st)};
-let hit=0;for(let i=0;i<2000;i+=5)if(month(s,DRAWS[i]).keep>=t)hit++;if(!best||hit>best.hit)best={s,hit,p,a,st}}
-S=best.s;update();const n=Math.round(best.hit/4),words=[best.p?(best.p>0?"raise prices ":"cut prices ")+Math.abs(best.p)+"%":"keep prices",best.a?(best.a>0?"add":"cut")+" AED "+f(Math.abs(best.a))+" of adverts":"same adverts",best.st>0?"hire one person":best.st<0?"run with one person fewer":"same team"].join(", ");
-$("said").textContent=(n<15?"AED "+f(t)+" is out of reach with these three changes. Closest: ":"Best found: ")+words+". It reaches AED "+f(t)+" in "+n+" of 100 months."};
+let hit=0;for(let i=0;i<2000;i+=5)if(month(s,DRAWS[i]).keep>=t)hit++;const size=Math.abs(p)/2+Math.abs(a)/1000+Math.abs(st)*3;if(!best||hit>best.hit||(hit===best.hit&&size<best.size))best={s,hit,p,a,st,size}}
+S=best.s;update();const n=Math.round(best.hit/4),steps=[best.p?(best.p>0?"Raise prices ":"Cut prices ")+Math.abs(best.p)+"%":"",best.a?"Spend AED "+f(Math.abs(best.a))+(best.a>0?" more":" less")+" on adverts":"",best.st>0?"Hire one person":best.st<0?"Let one person go":""].filter(Boolean);
+$("said").innerHTML="<b>"+(n<15?"Not reachable with price, adverts and staff alone. The closest:":"One way to get there:")+"</b><ul>"+(steps.length?steps:["Keep doing what you do"]).map(x=>"<li>"+x+"</li>").join("")+"</ul>You reach AED "+f(t)+" in "+n+" of 100 months."};
 $("mine").onclick=()=>{$("fields").innerHTML=FIELD.map(([k,l,step])=>"<label>"+l+"<input type='number' min='0' step='any' id='f-"+k+"' value='"+base[k]+"'></label>").join("");$("dlg").returnValue="";$("dlg").showModal()};
-$("dlg").onclose=()=>{if($("dlg").returnValue!=="yes")return;for(const[k]of FIELD){const v=+$("f-"+k).value;if(v>=0&&$("f-"+k).value!=="")base[k]=k==="staff"?Math.round(v):v}base.spend=Math.max(1,base.spend);base.cust=Math.max(1,base.cust);S={...base};shown=null;ranges();update()};
+$("dlg").onclose=()=>{if($("dlg").returnValue!=="yes")return;for(const[k]of FIELD){const v=+$("f-"+k).value;if(v>=0&&$("f-"+k).value!=="")base[k]=k==="staff"?Math.round(v):v}base.spend=Math.max(1,base.spend);base.cust=Math.max(1,base.cust);S={...base};$("source").textContent="Your estimates";$("said").textContent="";shown=null;ranges();update()};
 $("theme").onclick=()=>{const d=document.documentElement.dataset.theme==="light";document.documentElement.dataset.theme=d?"dark":"light";$("theme").textContent=d?"Light":"Dark";colours()};
 const goEnd=()=>scrollTo({top:$("story").offsetHeight-innerHeight,behavior:calm?"auto":"smooth"});
 $("skip").onclick=goEnd;
@@ -99,11 +121,11 @@ const cv=$("c"),g=cv.getContext("2d");let C={},W=0,H=0,sprites=null,shown=null,c
 function colours(){const s=getComputedStyle(document.documentElement);for(const n of["--bg","--card","--ink","--dim","--rule","--in","--goods","--rent","--staff","--mkt","--keep","--short"])C[n]=s.getPropertyValue(n).trim()}
 const P=Array.from({length:2600},()=>({u:rnd(),t:rnd(),v:rnd(),w:.6+rnd()*.8}));
 const TEXT=[
-["Your customers bring in the money.","Every point of light is money moving through your month. Scroll to follow it."],
-["Then everyone takes a share.","Stock, rent, staff and adverts each pull their part out of the river."],
-["This is what you keep.","The thin stream at the end is your profit. Small changes upstream move it a lot."],
-["No two months are the same.","Here are 2,000 possible months. Busy ones, quiet ones, and a few that lose money."],
-["Now change something.","Move a slider and watch the river reshape."]];
+["This is the money coming in.","Customers pay you through the month. Scroll to see where it goes."],
+["This is where it goes.","Each colour is one cost taking its share."],
+["The green part is yours.","It is what you keep after every cost is paid."],
+["Some months are better than others.","Each dot is one possible month. Further right means you keep more."],
+["Now try a change.",""]];
 const bez=(a,b,t)=>{const u=ease(t);return a+(b-a)*u};
 function label(x,y,name,val,sub,col,small){g.textAlign="left";g.fillStyle=C["--dim"];g.font=(small?12:14)+"px 'Atkinson Hyperlegible',sans-serif";g.fillText(name,x,y-6);
 g.fillStyle=col;g.font="700 "+(small?17:25)+"px 'Bricolage Grotesque',sans-serif";g.fillText(val,x,y+(small?13:19));if(sub&&!small){const w=g.measureText(val).width;g.fillStyle=C["--dim"];g.font="13px 'Atkinson Hyperlegible',sans-serif";g.fillText(sub,x+w+10,y+18)}}
@@ -121,7 +143,7 @@ g.globalAlpha=alpha;
 /* source */
 g.fillStyle=C["--in"];g.beginPath();g.roundRect(x0,srcY,bar,Math.min(srcH,money*scale),4);g.fill();
 if(out>money){g.fillStyle=C["--short"];g.fillRect(x0,srcY+money*scale,bar,(out-money)*scale)}
-g.textAlign="left";g.fillStyle=C["--dim"];g.font="14px 'Atkinson Hyperlegible',sans-serif";g.fillText(f(v.served)+" customers pay AED "+f(v.income),x0,14);
+g.textAlign="left";g.fillStyle=C["--dim"];g.font="14px 'Atkinson Hyperlegible',sans-serif";g.fillText("Money in: AED "+f(v.income)+" from "+f(v.served)+" customers",x0,14);
 /* ribbons */
 parts.forEach((p,i)=>{const r=clamp(reveal*5-i);if(r<=0)return;const dim=focus&&p.k!==focus?.22:1,a=xm,b=x1,end=a+(b-a)*r;
 g.save();g.beginPath();g.rect(0,0,end+(r===1?bar+2:0),H);g.clip();
@@ -129,7 +151,7 @@ const grad=g.createLinearGradient(a,0,b,0);grad.addColorStop(0,C["--in"]);grad.a
 const mx=(a+b)/2;g.globalAlpha=alpha*dim*.34;g.fillStyle=grad;g.beginPath();g.moveTo(a,p.s);g.bezierCurveTo(mx,p.s,mx,p.y,b,p.y);g.lineTo(b,p.y+p.h);g.bezierCurveTo(mx,p.y+p.h,mx,p.s+p.h,a,p.s+p.h);g.closePath();g.fill();
 g.globalAlpha=alpha*dim;g.fillStyle=p.c;g.beginPath();g.roundRect(b,p.y,bar,Math.max(2,p.h),4);g.fill();g.restore();
 if(r>.92){g.globalAlpha=alpha*Math.max(dim,.6)*clamp((r-.92)/.08);const short=p.k==="keep"&&v.keep<0;
-label(b+bar+(small?8:16),p.mid,short?"You are short":p.n,(short?"−AED ":"AED ")+f(Math.abs(p.amt)),Math.round(100*Math.abs(p.amt)/money)+" of every 100",short?C["--short"]:p.k==="keep"?C["--keep"]:C["--ink"],small)}});
+label(b+bar+(small?8:16),p.mid,short?"You are short":p.n,(short?"−AED ":"AED ")+f(Math.abs(p.amt)),"AED "+Math.round(100*Math.abs(p.amt)/money)+" of every 100",short?C["--short"]:p.k==="keep"?C["--keep"]:C["--ink"],small)}});
 /* particles */
 const dark=document.documentElement.dataset.theme==="dark";g.globalCompositeOperation=dark?"lighter":"source-over";
 const weights=parts.map(p=>p.h),sum=weights.reduce((a,b)=>a+b,0)||1,count=small?900:P.length;
@@ -141,21 +163,22 @@ const px=lerp(xm,x1,u),py=bez(p.s+off*p.h,p.y+off*p.h,u),sz=small?1.8:2.4;g.begi
 g.globalCompositeOperation="source-over";g.globalAlpha=1}
 function futures(p,alpha){
 const k=stats.k,lo=Math.min(stats.bad-(stats.good-stats.bad)*.6,0),hi=stats.good+(stats.good-stats.bad)*.6,small=W<700;
-const bins=small?46:96,x=i=>20+(i+.5)*(W-40)/bins,floor=H-78,rows=Array(bins).fill(0),bw=(W-40)/bins;
+const bins=small?46:96,x=i=>20+(i+.5)*(W-40)/bins,floor=H-94,rows=Array(bins).fill(0),bw=(W-40)/bins;
 if(!sprites){const count=Array(bins).fill(0);sprites=k.map((v,n)=>{const b=clamp(Math.floor((v-lo)/(hi-lo)*bins),0,bins-1);return{b,r:count[b]++,v,j:DRAWS[n].j}});sprites.top=Math.max(...count,1)}
 const step=(floor-90)/sprites.top,sz=Math.max(2,Math.min(bw-1.5,step*1.6));
 for(const s of sprites){const t=clamp((p*1.5-s.j*.6)/.9);if(!t)continue;const fall=1-(1-t)**3;g.globalAlpha=alpha*(.35+.65*fall);g.fillStyle=s.v<0?C["--short"]:s.v<stats.bad?C["--goods"]:s.v>stats.good?C["--keep"]:C["--in"];
 g.beginPath();g.arc(x(s.b),lerp(-10-s.j*200,floor-s.r*step,fall),sz/2,0,6.283);g.fill()}
 g.globalAlpha=alpha;g.fillStyle=C["--rule"];g.fillRect(20,floor+6,W-40,2);
 const px=v=>20+(v-lo)/(hi-lo)*(W-40),t=clamp((p-.55)/.3);g.globalAlpha=alpha*t;
-[["Bad month",stats.bad,"--goods"],["Typical",stats.typ,"--ink"],["Good month",stats.good,"--keep"]].forEach(([n,v,c],i)=>{const X=clamp(px(v),56,W-56);g.fillStyle=C[c];g.fillRect(px(v)-1,floor-4,2,20);g.textAlign="center";g.font="13px 'Atkinson Hyperlegible',sans-serif";g.fillStyle=C["--dim"];g.fillText(n,X,floor+32);g.fillStyle=C[c];g.font="700 "+(small?16:22)+"px 'Bricolage Grotesque',sans-serif";g.fillText("AED "+f(v),X,floor+55)});
+[["Bad month",stats.bad,"--goods"],["Typical",stats.typ,"--ink"],["Good month",stats.good,"--keep"]].forEach(([n,v,c],i)=>{const X=small?W*(2*i+1)/6:clamp(px(v),56,W-56);g.fillStyle=C[c];g.fillRect(px(v)-1,floor-4,2,20);g.textAlign="center";g.font="13px 'Atkinson Hyperlegible',sans-serif";g.fillStyle=C["--dim"];g.fillText(n,X,floor+32);g.fillStyle=C[c];g.font="700 "+(small?16:22)+"px 'Bricolage Grotesque',sans-serif";g.fillText("AED "+f(v),X,floor+55)});
+g.globalAlpha=alpha*t;g.font="14px 'Atkinson Hyperlegible',sans-serif";g.fillStyle=C["--dim"];g.textAlign="center";g.fillText("8 of 10 months land between the bad and the good one",W/2,24);
 g.globalAlpha=1}
 let last=performance.now();
 function loop(t){
 const dt=Math.min(.05,(t-last)/1000);last=t;if(!calm)clock+=dt;
 const story=$("story"),v=clamp(scrollY/(story.offsetHeight-innerHeight));
 const ch=v<.16?0:v<.45?1:v<.6?2:v<.82?3:4;
-if(ch!==chapter){chapter=ch;enter=0;$("head").firstElementChild.textContent=TEXT[ch][0];$("head").lastElementChild.textContent=TEXT[ch][1];$("dock").hidden=ch!==4;$("skip").hidden=ch===4;[...$("dots").children].forEach((d,i)=>d.className=i===ch?"on":"");$("dots").hidden=ch===4}
+if(ch!==chapter){chapter=ch;enter=0;$("head").firstElementChild.textContent=TEXT[ch][0];$("head").lastElementChild.textContent=TEXT[ch][1];$("dock").hidden=ch!==4;$("stage").classList.toggle("play",ch===4);$("skip").hidden=ch===4;[...$("dots").children].forEach((d,i)=>d.className=i===ch?"on":"");$("dots").hidden=ch===4}
 enter=calm?1:Math.min(1,enter+dt*2.2);
 const w=cv.clientWidth,h=cv.clientHeight,d=devicePixelRatio||1;if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=w*d;cv.height=h*d;sprites=null}W=w;H=h;g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
 if(!shown)shown={...target};for(const k in target)shown[k]=calm?target[k]:lerp(shown[k],target[k],Math.min(1,dt*7));
