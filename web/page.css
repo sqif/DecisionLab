@@ -1,4 +1,4 @@
-:root{--body:"Century Gothic",CenturyGothic,"TeX Gyre Adventor",sans-serif;--head:"Century Gothic",CenturyGothic,"TeX Gyre Adventor",sans-serif;--bg:#f4f6fa;--card:#fff;--ink:#0d1526;--dim:#5a6478;--rule:#dde2ec;--in:#2457ff;--goods:#ff6a3d;--rent:#d9367e;--staff:#7a4ae2;--mkt:#c98a00;--other:#0891b2;--keep:#00946a;--short:#e0232e;--btn:#0d1526;--btnink:#fff}
+:root{--body:Bahnschrift,system-ui,sans-serif;--head:Bahnschrift,system-ui,sans-serif;--bg:#f4f6fa;--card:#fff;--ink:#0d1526;--dim:#5a6478;--rule:#dde2ec;--in:#2457ff;--goods:#ff6a3d;--rent:#d9367e;--staff:#7a4ae2;--mkt:#c98a00;--other:#0891b2;--keep:#00946a;--short:#e0232e;--btn:#0d1526;--btnink:#fff}
 html[data-theme=dark]{--bg:#080d18;--card:#111829;--ink:#eef2ff;--dim:#97a3bd;--rule:#232d45;--in:#5c86ff;--goods:#ff805a;--rent:#f05a9b;--staff:#9d75ff;--mkt:#f0ae20;--other:#22c3e6;--keep:#22c994;--short:#ff4d57;--btn:#eef2ff;--btnink:#080d18}
 *{margin:0;box-sizing:border-box}[hidden]{display:none!important}
 body{background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--body);letter-spacing:.012em}
