@@ -154,3 +154,13 @@ header button{white-space:nowrap}
 .meter{position:relative;height:18px;border-radius:9px;margin-top:20px;background:linear-gradient(90deg,var(--keep) 0 var(--limit),var(--short) var(--limit) 100%)}
 .meter em{position:absolute;top:-10px;bottom:-10px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--ink)}
 @media(prefers-reduced-motion:reduce){.verdict svg,.bars i{animation:none}}
+
+/* full screen: no river, everything down one page */
+#corner{position:sticky;top:-8px;z-index:3;display:flex;justify-content:flex-end;background:var(--card);padding:4px 0 6px}
+#full{font-size:14px;padding:6px 12px}
+#stage[data-view=section] #dock>#corner{display:flex!important}
+#stage.play[data-full]{display:flex;flex-direction:column}
+#stage.play[data-full] #head,#stage.play[data-full] #wrap,#stage.play[data-full] #views{display:none!important}
+#stage.play[data-full] #dock{flex:1;min-height:0;max-height:none;margin:60px 0 0;border:0;padding:8px max(18px,calc(50% - 380px)) 40px;overscroll-behavior:contain}
+#stage[data-full] #more>details{display:block;border-top:2px solid var(--rule);margin-top:28px;padding-top:8px}
+#stage[data-full] #more>details>summary{display:block;list-style:none;pointer-events:none;font:700 24px var(--head);padding:8px 0}
