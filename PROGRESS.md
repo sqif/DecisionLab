@@ -336,3 +336,4 @@ The brief's "Done" list: a real owner trying it is still open. The rest is done.
 - Full test of the web page (every control, odd inputs, sales files, phone size, dark mode). Fixed: an empty "cost of one sale" or "rent and bills" box was counted as AED 0; a minus sign in the goal result; the heading crowding the river on a phone.
 - Phone layout (iPhone 13 mini): the whole page under the header scrolls as one, so swipes no longer get stuck; the Full screen button no longer floats over content; tabs stay on top in an even grid; long move names wrap.
 - From real iPhone screenshots: wider phone fonts pushed the header off screen; shorter header words on phones and tabs that size themselves.
+- Each page file now carries a version tag (?v=2 in index.html): raise it on every publish, so a phone never mixes a new page with an old style file.
