@@ -199,3 +199,11 @@ header button{white-space:nowrap}
 .move span,.kept li>span{min-width:0;overflow-wrap:anywhere}.ownmove .move{flex:1;min-width:0}
 /* an iPhone zooms in on any box with text under 16px */
 @media(max-width:819px){#stage input,#stage select,dialog input,dialog select{font-size:16px!important}}
+/* phones have wider fonts than computers: shorter words, and tabs take the room they need */
+.narrow{display:none}
+header h1{min-width:0;overflow:hidden}
+@media(max-width:430px){.wide{display:none}.narrow{display:inline}}
+@media(max-width:819px){
+  #stage.play #views{display:flex;flex-wrap:wrap}
+  #stage.play #views button{flex:1 1 auto;padding:8px 6px;font-size:13px}
+}
