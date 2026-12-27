@@ -42,12 +42,21 @@
     full.textContent = whole ? "✕ Close full screen" : "⛶ Full screen";
     dock.scrollTop = 0;
   }
+
+  // On a phone the whole page scrolls, so bring the chosen view into sight.
+  function reveal() {
+    const narrow = matchMedia("(max-width: 819px)").matches;
+    stage.scrollTop = narrow && !whole && current !== "try" ? dock.offsetTop - bar.offsetHeight : 0;
+  }
   bar.onclick = (e) => {
-    if (e.target.dataset.v) show(e.target.dataset.v);
+    if (!e.target.dataset.v) return;
+    show(e.target.dataset.v);
+    reveal();
   };
   full.onclick = () => {
     whole = !whole;
     show(current);
+    reveal();
     window.dispatchEvent(new Event("resize")); // the river measures itself again
   };
   show("try");

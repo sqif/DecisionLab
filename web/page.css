@@ -176,3 +176,26 @@ header button{white-space:nowrap}
 
 /* the heading keeps its room on a phone */
 .play #head{flex:none}
+
+/* ---------- phones and narrow windows: one page that scrolls ---------- */
+#stage{height:100dvh}
+@media(max-width:819px){
+  /* everything moves together, so no swipe is ever stuck; nothing sits under the header */
+  #stage.play{display:flex;flex-direction:column;top:56px;height:calc(100vh - 56px);height:calc(100dvh - 56px);overflow-x:hidden;overflow-y:auto}
+  #stage.play>*{flex:none}
+  #stage.play #views{position:sticky;top:0;z-index:4;display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:0;padding:6px 8px;border-width:0 0 1px;border-radius:0;max-width:none;justify-self:stretch;background:var(--card)}
+  #stage.play #views button{grid-column:span 2;padding:8px 2px;font-size:14px}
+  #stage.play #views button:nth-child(n+4){grid-column:span 3}
+  .play #head{padding:10px 14px 4px;min-height:0}
+  #stage.play #wrap{flex:none;height:250px}
+  #stage.play #dock{max-height:none;overflow:visible;margin:0;border:0;border-top:1px solid var(--rule);padding:10px 16px 32px}
+  /* the full screen button keeps its own line and never covers anything */
+  #corner{position:static;padding:0 0 8px}
+  #stage.play[data-full]{overscroll-behavior:contain}
+  #stage.play[data-full] #dock{flex:none;margin:0;padding:0 16px 40px}
+  #stage.play[data-full] #corner{position:sticky;top:0;margin:0 -16px 8px;padding:8px 16px;border-bottom:1px solid var(--rule)}
+}
+/* a long name with no spaces wraps instead of running off the screen */
+.move span,.kept li>span{min-width:0;overflow-wrap:anywhere}.ownmove .move{flex:1;min-width:0}
+/* an iPhone zooms in on any box with text under 16px */
+@media(max-width:819px){#stage input,#stage select,dialog input,dialog select{font-size:16px!important}}
